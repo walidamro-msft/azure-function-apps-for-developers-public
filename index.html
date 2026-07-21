@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Function Apps Developer Workshop</title>
+  <meta name="description" content="An interactive, presentation-ready workshop for building event-driven cloud applications with Azure Functions — language-agnostic foundations plus per-language developer paths." />
+
+  <!-- Apply saved theme before first paint to avoid a flash. -->
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      } else {
+        document.documentElement.setAttribute("data-theme",
+          window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      }
+    })();
+  </script>
+
+  <link rel="icon" type="image/svg+xml" href="images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body data-root="." data-active="home">
+  <div class="page">
+
+    <!-- =============================================================== -->
+    <!-- LANDING HERO                                                    -->
+    <!-- =============================================================== -->
+    <section class="landing-hero reveal">
+      <span class="eyebrow">
+        <span class="nav-dot dot-blue"></span> Hands-on cloud training
+      </span>
+      <h1>Build event-driven apps with <span class="grad">Azure Functions</span></h1>
+      <p class="lead">
+        A presentation-ready workshop that starts with the platform fundamentals every developer needs,
+        then branches into focused swim lanes for your language of choice. Diagrams, decision trees,
+        and runtime deep dives &mdash; all in one place, with a built-in dark mode for the room you present in.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="topics/fundamentals.html">
+          Start the workshop
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+        </a>
+        <a class="btn btn-ghost" href="#languages">Choose your language</a>
+        <a class="btn btn-ghost" href="topics/runtime-lifecycle.html">Runtime deep dive</a>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat"><strong>13</strong><span>Core, language-agnostic modules</span></div>
+        <div class="stat"><strong>7</strong><span>Language developer paths</span></div>
+        <div class="stat"><strong>5</strong><span>Hosting plans compared</span></div>
+      </div>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- AGENDA / FLOW                                                   -->
+    <!-- =============================================================== -->
+    <div class="section-head">
+      <span class="kicker">Suggested flow</span>
+      <h2>How this workshop runs</h2>
+      <p>Present top to bottom. Start with shared concepts so everyone has the same mental model, then split the room into language swim lanes for hands-on building.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step reveal">
+        <div>
+          <h3>Set the foundation</h3>
+          <p>Functions, triggers, bindings, and the serverless execution model. &rarr; <a href="topics/fundamentals.html">Fundamentals</a></p>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div>
+          <h3>Understand the runtime</h3>
+          <p>Cold vs warm starts, scale controller, and billing internals. &rarr; <a href="topics/runtime-lifecycle.html">Runtime Lifecycle</a></p>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div>
+          <h3>Pick the right hosting plan</h3>
+          <p>Decision trees and a recommendation matrix across Flex, Premium, App Service, and ACA. &rarr; <a href="topics/hosting-plans.html">Hosting Plans</a></p>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div>
+          <h3>Design, secure, and operate</h3>
+          <p>Architecture, security, monitoring, and deployment best practices. &rarr; <a href="topics/architecture.html">Architecture</a></p>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div>
+          <h3>Build in your language</h3>
+          <p>Jump into a language swim lane and write your first functions. &rarr; <a href="#languages">Choose a language</a></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- =============================================================== -->
+    <!-- CORE TOPICS                                                     -->
+    <!-- =============================================================== -->
+    <div class="section-head" id="topics">
+      <span class="kicker">Part 1 &middot; Language-agnostic</span>
+      <h2>Core platform topics</h2>
+      <p>Shared concepts that apply no matter which language you build with.</p>
+    </div>
+
+    <div class="card-grid">
+      <a class="topic-card reveal" style="--accent:#0078d4" href="topics/fundamentals.html">
+        <span class="tag">Start here</span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"></path><path d="M3 12l9 5 9-5"></path><path d="M3 16l9 5 9-5"></path></svg></span>
+        <h3>Fundamentals</h3>
+        <p>Triggers, bindings, hosting models, and the event-driven execution model that underpins everything else.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#107c10" href="topics/function-structure.html">
+        <span class="tag">Structure</span>
+        <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"></rect><rect x="6.5" y="6.5" width="4.5" height="4.5" rx="1"></rect><rect x="13" y="6.5" width="4.5" height="4.5" rx="1"></rect><rect x="6.5" y="13" width="4.5" height="4.5" rx="1"></rect><rect x="13" y="13" width="4.5" height="4.5" rx="1"></rect></svg></span>
+        <h3>Function App Structure</h3>
+        <p>How functions, the function app, the hosting plan, and storage fit together &mdash; plus multi-app deployment models.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#d83b01" href="topics/runtime-lifecycle.html">
+        <span class="tag">Deep dive</span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2v4"></path><path d="M12 18v4"></path><path d="m4.9 4.9 2.8 2.8"></path><path d="m16.3 16.3 2.8 2.8"></path><path d="M2 12h4"></path><path d="M18 12h4"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
+        <h3>Runtime Lifecycle</h3>
+        <p>Cold start vs warm path, the scale controller, Always Ready, and how Consumption billing actually works.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#107c10" href="topics/hosting-plans.html">
+        <span class="tag">Decision</span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v6"></path><circle cx="12" cy="4" r="1.6"></circle><path d="M6 21v-5"></path><circle cx="6" cy="14" r="1.6"></circle><path d="M18 21v-5"></path><circle cx="18" cy="14" r="1.6"></circle><path d="M12 9 6 12"></path><path d="m12 9 6 3"></path></svg></span>
+        <h3>Hosting Plans</h3>
+        <p>Choose between Flex Consumption, Premium, App Service, and Container Apps with decision trees and a matrix.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#107c10" href="topics/flex-consumption-plans.html">
+        <span class="tag">Deep dive</span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-7 4 14 2-7h6"></path></svg></span>
+        <h3>Flex Consumption Plan</h3>
+        <p>The recommended serverless plan: instance memory sizes, scale-to-zero, always-ready instances, and VNet integration.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#ff8c00" href="topics/elastic-premium-plans.html">
+        <span class="tag">Deep dive</span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4.5 13H11l-1 9 9-12.5H12.5z"></path></svg></span>
+        <h3>Elastic Premium Plans</h3>
+        <p>EP1 / EP2 / EP3 sizes, the per-vCPU + per-GB billing model, always-ready instances, and elastic scaling.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#0078d4" href="topics/app-service-plans.html">
+        <span class="tag">Deep dive</span>
+        <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"></rect><rect x="3" y="10" width="18" height="4" rx="1"></rect><rect x="3" y="16" width="18" height="4" rx="1"></rect></svg></span>
+        <h3>App Service Plans</h3>
+        <p>Current Free, Shared, Basic, Premium v3 / v4, and Isolated v2 / v4 tiers with the latest pricing.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#8e44ad" href="topics/azure-container-apps.html">
+        <span class="tag">Deep dive</span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg></span>
+        <h3>Azure Container Apps</h3>
+        <p>Functions as containers: Consumption vs. Dedicated profiles, KEDA scaling, scale-to-zero, and per-second billing.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#0078d4" href="topics/architecture.html">
+        <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg></span>
+        <h3>Architecture</h3>
+        <p>Event-driven system design, function app boundaries, and durable workflow patterns.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#d83b01" href="topics/security.html">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path><path d="m9 12 2 2 4-4"></path></svg></span>
+        <h3>Security</h3>
+        <p>Managed identity, secrets, least-privilege RBAC, and network isolation.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#ff8c00" href="topics/monitoring.html">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"></path><path d="m7 14 3-4 3 3 4-6"></path></svg></span>
+        <h3>Monitoring</h3>
+        <p>Application Insights, distributed tracing, and alerting on SLO-relevant signals.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#107c10" href="topics/deployment.html">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2v14"></path><path d="m6 10 6 6 6-6"></path><path d="M5 20h14"></path></svg></span>
+        <h3>Deployment</h3>
+        <p>Slots, infrastructure-as-code, safe rollout, and runtime versioning strategy.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#6f42c1" href="topics/services-integration.html">
+        <span class="tag">New</span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M7 7h10v4H7z"></path><path d="M4 13h16v4H4z"></path><path d="M10 3h4v2h-4z"></path><path d="M10 19h4v2h-4z"></path></svg></span>
+        <h3>Services Integration</h3>
+        <p>How Azure Functions integrates with eventing services, starting with a deep dive on Azure Event Grid for event-driven development.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#0078d4" href="topics/development-tools.html">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M14 3v7H8V3M8 17h8v4H8z"></path><path d="M6 10h12M6 14h12"></path></svg></span>
+        <h3>Development Tools</h3>
+        <p>Kudu console, diagnostics, CI/CD integration, and plan-specific tooling.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#8e44ad" href="topics/best-practices.html">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="m12 2 2.4 5 5.6.8-4 4 1 5.6L12 20l-5 2.4 1-5.6-4-4 5.6-.8Z"></path></svg></span>
+        <h3>Best Practices</h3>
+        <p>Idempotency, poison-message handling, configuration hygiene, and structured logging.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+
+      <a class="topic-card reveal" style="--accent:#6f42c1" href="topics/advanced-topics.html">
+        <span class="tag">Advanced</span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-4Z"></path><path d="m9.5 12 1.8 1.8 3.2-3.6"></path></svg></span>
+        <h3>Advanced Topics</h3>
+        <p>APIM, Logic Apps, load testing, HADR, scalability, version management, remote debugging, and custom containers.</p>
+        <span class="more">Open module &rarr;</span>
+      </a>
+    </div>
+
+    <!-- =============================================================== -->
+    <!-- LANGUAGE SWIM LANES                                             -->
+    <!-- =============================================================== -->
+    <div class="section-head" id="languages">
+      <span class="kicker">Part 2 &middot; Pick your lane</span>
+      <h2>Language developer paths</h2>
+      <p>Each lane inherits the shared concepts above and adds language-specific samples and tooling.</p>
+    </div>
+
+    <div class="lang-grid">
+      <a class="lang-card reveal" style="--lang:#512bd4" href="languages/dotnet.html">
+        <span class="lang-badge">NET</span>
+        <span class="lang-meta"><strong>.NET</strong><span>Isolated worker &middot; C#</span></span>
+      </a>
+      <a class="lang-card reveal" style="--lang:#e76f00" href="languages/java.html">
+        <span class="lang-badge">JV</span>
+        <span class="lang-meta"><strong>Java</strong><span>Maven &middot; annotations</span></span>
+      </a>
+      <a class="lang-card reveal" style="--lang:#3776ab" href="languages/python.html">
+        <span class="lang-badge">PY</span>
+        <span class="lang-meta"><strong>Python</strong><span>v2 model &middot; decorators</span></span>
+      </a>
+      <a class="lang-card reveal" style="--lang:#d4a72c" href="languages/javascript.html">
+        <span class="lang-badge">JS</span>
+        <span class="lang-meta"><strong>JavaScript</strong><span>Node.js &middot; v4 model</span></span>
+      </a>
+      <a class="lang-card reveal" style="--lang:#3178c6" href="languages/typescript.html">
+        <span class="lang-badge">TS</span>
+        <span class="lang-meta"><strong>TypeScript</strong><span>Typed &middot; v4 model</span></span>
+      </a>
+      <a class="lang-card reveal" style="--lang:#5391fe" href="languages/powershell.html">
+        <span class="lang-badge">PS</span>
+        <span class="lang-meta"><strong>PowerShell</strong><span>Automation &middot; ops</span></span>
+      </a>
+      <a class="lang-card reveal" style="--lang:#00add8" href="languages/go.html">
+        <span class="lang-badge">GO</span>
+        <span class="lang-meta"><strong>Go</strong><span>Custom handler</span></span>
+      </a>
+    </div>
+
+    <div class="callout reveal">
+      <strong>Learner tip:</strong> Start with Fundamentals, then choose your language path for hands-on implementation.
+    </div>
+
+  </div>
+
+  <script type="module" src="assets/site.js"></script>
+</body>
+</html>

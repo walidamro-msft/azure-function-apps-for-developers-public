@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Services Integration · Azure Function Apps Workshop</title>
+  <meta name="description" content="Services integration guidance for Azure Functions, with dedicated deep-dive pages per Azure service." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="services-integration">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Services Integration</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Services Integration</h1>
+      <p class="subtitle">General guidance for integrating Azure Functions with Azure services. Each service has its own dedicated deep-dive page for scalability and maintainability.</p>
+      <div class="badge-row"><span class="badge">Event-driven</span><span class="badge">Integration patterns</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="integration-overview" class="section-card reveal">
+          <h2>Services Integration with Azure Functions</h2>
+          <p>
+            Azure Functions integrates with many Azure services through triggers, bindings, and event-driven patterns.
+            This topic acts as a scalable hub: each Azure service is documented in its own dedicated page so content can
+            grow without making this page too large.
+          </p>
+          <ul>
+            <li><strong>Decoupled architecture:</strong> publish events and process them with focused functions.</li>
+            <li><strong>Scalable operations:</strong> each service can have its own reliability and throughput strategy.</li>
+            <li><strong>Maintainable docs:</strong> add new services as separate modules under this main topic.</li>
+          </ul>
+        </section>
+
+        <section id="integration-principles" class="section-card reveal">
+          <h2>Integration Design Principles</h2>
+          <ul>
+            <li><strong>Prefer asynchronous patterns</strong> for long-running and bursty workloads.</li>
+            <li><strong>Design for at-least-once delivery</strong> with idempotent handlers and replay-aware logic.</li>
+            <li><strong>Filter early</strong> to reduce unnecessary function invocations and downstream cost.</li>
+            <li><strong>Use managed identity</strong> and RBAC for service-to-service access.</li>
+            <li><strong>Standardize observability</strong> with distributed tracing, failure alerts, and dead-letter monitoring.</li>
+          </ul>
+          <div class="callout">
+            <strong>Flex Consumption note:</strong> when a Function App runs on <strong>Flex Consumption</strong>, Blob Storage triggers must use the <strong>Event Grid source</strong>. Classic polling Blob trigger behavior is not supported on Flex.
+            <br />
+            References:
+            <a href="https://learn.microsoft.com/azure/azure-functions/functions-bindings-storage-blob-trigger" target="_blank" rel="noopener noreferrer">Blob trigger docs</a>,
+            <a href="https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan" target="_blank" rel="noopener noreferrer">Flex Consumption plan docs</a>,
+            <a href="https://learn.microsoft.com/azure/azure-functions/functions-event-grid-blob-trigger" target="_blank" rel="noopener noreferrer">Event-based blob trigger tutorial</a>.
+          </div>
+        </section>
+
+        <section id="service-modules" class="section-card reveal">
+          <h2>Service Modules</h2>
+          <p>
+            Start with the first deep-dive module below. Additional Azure services can be added as separate pages over time.
+          </p>
+          <div class="card-grid">
+            <a class="topic-card" style="--accent:#0078d4" href="services-integration-event-grid.html">
+              <span class="tag">Deep dive</span>
+              <h3><img src="../images/azure/10215-icon-service-Event-Grid-Domains.svg" alt="" width="16" height="16" style="vertical-align:text-bottom;margin-right:6px;" />Azure Event Grid</h3>
+              <p>Detailed guidance for Event Grid triggers, reliability, filtering, delivery semantics, and pricing samples.</p>
+              <span class="more">Open module &rarr;</span>
+            </a>
+          </div>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="deployment.html"><small>Previous</small><strong>&larr; Deployment</strong></a>
+          <a class="next" href="services-integration-event-grid.html"><small>Next</small><strong>Azure Event Grid &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="services-integration-event-grid.html"><img src="../images/azure/10215-icon-service-Event-Grid-Domains.svg" alt="" width="12" height="12" style="vertical-align:middle;margin-right:6px;" />Azure Event Grid</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

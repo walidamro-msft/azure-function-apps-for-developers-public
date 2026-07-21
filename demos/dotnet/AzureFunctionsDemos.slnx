@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/01-http-product-api/">
+    <Project Path="01-http-product-api/ProductApiDemo.csproj" />
+  </Folder>
+  <Folder Name="/02-timer-daily-report/">
+    <Project Path="02-timer-daily-report/TimerReportDemo.csproj" />
+  </Folder>
+  <Folder Name="/03-durable-order-fulfillment/">
+    <Project Path="03-durable-order-fulfillment/DurableOrderDemo.csproj" />
+  </Folder>
+  <Folder Name="/04-eventgrid-blob-processor/">
+    <Project Path="04-eventgrid-blob-processor/EventGridBlobDemo.csproj" />
+  </Folder>
+</Solution>

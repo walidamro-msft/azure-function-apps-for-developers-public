@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 03 · Durable Order Fulfillment (VS 2026)</title>
+  <meta name="description" content="Step-by-step lab: create and deploy a .NET 10 isolated Durable Functions app entirely from Visual Studio 2026." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <link rel="stylesheet" href="../../assets/code-dotnet.css" />
+</head>
+<body data-root="../.." data-active="dotnet">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../languages/dotnet.html">Languages</a><span class="sep">/</span><a href="index.html">.NET Demo Labs</a><span class="sep">/</span><span>Lab 03</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Lab 03: Durable Order Fulfillment (VS 2026)</h1>
+      <p class="subtitle">Build a durable workflow from scratch with <strong>.NET 10</strong> isolated worker and publish from <strong>Visual Studio 2026</strong>.</p>
+      <div class="badge-row"><span class="badge">VS 2026</span><span class="badge">Durable Functions</span><span class="badge">Orchestration</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="prerequisites" class="section-card reveal">
+          <h2>Required Downloads and Tools</h2>
+          <ul>            
+            <li>Visual Studio 2026: <a href="https://visualstudio.microsoft.com/downloads/">Download Visual Studio</a>.</li>
+            <li>Install the <strong>Azure development</strong> workload: <a href="https://learn.microsoft.com/visualstudio/install/modify-visual-studio">Modify workloads</a>.</li>
+            <li>.NET 10 SDK: <a href="https://dotnet.microsoft.com/download/dotnet/10.0">Download .NET 10</a>.</li>
+            <li>An existing Azure Function App already deployed on the <strong>Flex Consumption</strong> plan (used as the publish target in this lab).</li>
+            <li>Azure account with permission to create a Function App and Storage Account.</li>
+          </ul>
+          <p><strong>Azure activation note:</strong> no additional provider activation is generally required for Durable Functions.</p>
+        </section>
+
+        <section id="step1" class="section-card reveal">
+          <h2>Step 1: Create a New Azure Functions Project</h2>
+          <ol>
+            <li>In Visual Studio 2026, choose <strong>Create a new project</strong>.</li>
+            <li>Search for and select the <strong>Azure Functions</strong> template.</li>
+            <li>Project name: <strong>DurableOrderLab</strong>.</li>
+            <li>In the <strong>Additional information</strong> dialog:
+              <ul>
+                <li>Functions worker: <strong>.NET 10.0 isolated (Long Term Support)</strong></li>
+                <li>Function: <strong>Durable Functions Orchestration</strong> (this automatically includes an HTTP-triggered starter)</li>
+                <li>Keep <strong>Use Azurite for runtime storage account (AzureWebJobsStorage)</strong> checked</li>
+                <li>Leave <strong>Enable container support</strong> unchecked for this lab</li>
+              </ul>
+            </li>
+            <li>Click <strong>Create</strong>.</li>
+          </ol>
+
+          <p><strong>If Visual Studio 2026 only shows older Azure Functions frameworks (for example .NET 8):</strong></p>
+          <ol>
+            <li>Open <strong>Visual Studio</strong>.</li>
+            <li>Go to <strong>Tools -> Options</strong>.</li>
+            <li>Expand <strong>Projects and Solutions</strong>.</li>
+            <li>Select <strong>Azure Functions</strong>.</li>
+            <li>Click <strong>Check for Updates</strong>.</li>
+            <li>Download and install available Azure Functions tooling updates.</li>
+            <li>Restart Visual Studio and create the project again.</li>
+          </ol>
+        </section>
+
+        <section id="step2" class="section-card reveal">
+          <h2>Step 2: Verify the Durable Extension Package</h2>
+          <p>The <strong>Durable Functions Orchestration</strong> template already adds the required package reference for you, so there is nothing to install manually.</p>
+          <ol>
+            <li>In Solution Explorer, double-click the project file (or right-click project -> <strong>Edit Project File</strong>).</li>
+            <li>Confirm an <code>ItemGroup</code> entry similar to this is already present:
+              <pre class="code" data-lang="xml">&lt;PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.DurableTask" Version="1.16.3" /&gt;</pre>
+            </li>
+          </ol>
+          <p>Only use <strong>Manage NuGet Packages</strong> to add <code>Microsoft.Azure.Functions.Worker.Extensions.DurableTask</code> if this reference is missing or you started from an empty/non-Durable template.</p>
+        </section>
+
+        <section id="step3" class="section-card reveal">
+          <h2>Step 3: Add Order Fulfillment Orchestrator and Activities</h2>
+          
+          <h3>Solution Structure</h3>
+          <p>Organize your project with the following file structure. Each file has a specific purpose in the durable workflow:</p>
+          <pre class="code" data-lang="text">DurableOrderLab/
+│
+├── OrderRecords.cs                    (Data models: requests, responses, domain entities)
+├── OrderFulfillmentOrchestrator.cs    (Orchestrator + all activity functions)
+└── OrderHttpStarter.cs                (HTTP trigger to start the workflow - created by template)
+</pre>
+
+          <h3>Solution Flow Diagram</h3>
+          <p>This diagram shows how the orchestrator orchestrates the entire order fulfillment workflow:</p>
+          <svg viewBox="0 0 900 500" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto; margin: 20px 0; border: 1px solid #ddd; padding: 10px; background: #f9f9f9; border-radius: 4px;">
+            <defs>
+              <style>
+                .orchestrator-box { fill: #4A90E2; stroke: #2E5C8A; stroke-width: 2; }
+                .activity-box { fill: #7ED321; stroke: #4A7C1F; stroke-width: 2; }
+                .activity-box-sequential { fill: #F5A623; stroke: #A87016; stroke-width: 2; }
+                .text-white { fill: white; font-weight: bold; font-size: 12px; }
+                .arrow { stroke: #333; stroke-width: 2; marker-end: url(#arrowhead); }
+                .parallel-arrow { stroke: #7ED321; stroke-width: 2; stroke-dasharray: 5,5; marker-end: url(#arrowhead-green); }
+                .seq-arrow { stroke: #F5A623; stroke-width: 2; marker-end: url(#arrowhead-orange); }
+              </style>
+              <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                <polygon points="0 0, 10 3, 0 6" fill="#333" />
+              </marker>
+              <marker id="arrowhead-green" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                <polygon points="0 0, 10 3, 0 6" fill="#7ED321" />
+              </marker>
+              <marker id="arrowhead-orange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                <polygon points="0 0, 10 3, 0 6" fill="#F5A623" />
+              </marker>
+            </defs>
+            
+            <!-- Orchestrator -->
+            <rect x="350" y="20" width="200" height="50" class="orchestrator-box" rx="4"/>
+            <text x="450" y="50" text-anchor="middle" class="text-white">ProcessOrderOrchestrator</text>
+            
+            <!-- Fan-Out Phase -->
+            <text x="30" y="150" font-weight="bold" font-size="14">🔄 FAN-OUT: Parallel Activities</text>
+            
+            <!-- Parallel Activities -->
+            <rect x="50" y="180" width="140" height="50" class="activity-box" rx="4"/>
+            <text x="120" y="210" text-anchor="middle" class="text-white">Warehouse 1</text>
+            
+            <rect x="230" y="180" width="140" height="50" class="activity-box" rx="4"/>
+            <text x="300" y="210" text-anchor="middle" class="text-white">Warehouse 2</text>
+            
+            <rect x="410" y="180" width="140" height="50" class="activity-box" rx="4"/>
+            <text x="480" y="210" text-anchor="middle" class="text-white">Warehouse 3</text>
+            
+            <!-- Arrows from Orchestrator to parallel activities -->
+            <path d="M 420 70 L 120 180" class="parallel-arrow"/>
+            <path d="M 450 70 L 300 180" class="parallel-arrow"/>
+            <path d="M 480 70 L 480 180" class="parallel-arrow"/>
+            
+            <!-- Fan-In Phase -->
+            <text x="30" y="300" font-weight="bold" font-size="14">✅ FAN-IN: Wait for All Results → Select Best Warehouse</text>
+            
+            <rect x="320" y="320" width="260" height="50" class="orchestrator-box" rx="4"/>
+            <text x="450" y="345" text-anchor="middle" class="text-white">Task.WhenAll() - Join Point</text>
+            <text x="450" y="360" text-anchor="middle" class="text-white" font-size="11">(Orchestrator waits here)</text>
+            
+            <!-- Arrows from parallel activities to join -->
+            <path d="M 120 230 L 350 320" class="parallel-arrow"/>
+            <path d="M 300 230 L 450 320" class="parallel-arrow"/>
+            <path d="M 480 230 L 550 320" class="parallel-arrow"/>
+            
+            <!-- Sequential Phase -->
+            <text x="30" y="430" font-weight="bold" font-size="14">⏳ SEQUENTIAL: Ordered Activities (Each must complete before next)</text>
+            
+            <rect x="50" y="450" width="100" height="30" class="activity-box-sequential" rx="4"/>
+            <text x="100" y="470" text-anchor="middle" class="text-white" font-size="11">Payment</text>
+            
+            <rect x="200" y="450" width="100" height="30" class="activity-box-sequential" rx="4"/>
+            <text x="250" y="470" text-anchor="middle" class="text-white" font-size="11">Shipment</text>
+            
+            <rect x="350" y="450" width="100" height="30" class="activity-box-sequential" rx="4"/>
+            <text x="400" y="470" text-anchor="middle" class="text-white" font-size="11">Notification</text>
+            
+            <!-- Arrows for sequential -->
+            <path d="M 150 465 L 200 465" class="seq-arrow"/>
+            <path d="M 300 465 L 350 465" class="seq-arrow"/>
+            
+            <!-- Return to Orchestrator -->
+            <path d="M 450 370 L 450 400" class="seq-arrow" stroke-dasharray="0"/>
+            <text x="520" y="390" font-size="11" font-style="italic">returns OrderFulfillmentResult</text>
+          </svg>
+
+          <h3>3a. OrderRecords.cs (Data Models)</h3>
+          <p><strong>What:</strong> All request, response, and domain data models using C# records. Records are immutable by default and perfect for data transfer between orchestrator and activities.</p>
+          <p><strong>Why:</strong> Records provide clean, concise syntax for data classes and are ideal for serialization in durable workflows.</p>
+          <p><strong>Where to paste:</strong> Create a new file <strong>OrderRecords.cs</strong> and paste the entire content.</p>
+          <pre class="code" data-lang="csharp">using System;
+using System.Collections.Generic;
+
+namespace DurableOrderLab;
+
+// ========== DOMAIN ENTITIES ==========
+public record CustomerOrder(
+  string OrderId,
+  string CustomerId,
+  List&lt;OrderItem&gt; OrderItems,
+  decimal TotalAmount,
+  List&lt;string&gt; WarehouseIds,
+  string DeliveryAddress);
+
+public record OrderItem(
+  string ProductId,
+  int Quantity,
+  decimal UnitPrice);
+
+// ========== REQUEST MODELS (Orchestrator → Activity) ==========
+public record InventoryCheckRequest(
+  string WarehouseId,
+  List&lt;OrderItem&gt; OrderItems);
+
+public record PaymentRequest(
+  string OrderId,
+  string CustomerId,
+  decimal Amount);
+
+public record ShipmentRequest(
+  string OrderId,
+  string WarehouseId,
+  string DeliveryAddress,
+  List&lt;OrderItem&gt; OrderItems);
+
+public record NotificationRequest(
+  string CustomerId,
+  string OrderId,
+  string Message,
+  string TrackingNumber);
+
+// ========== RESPONSE MODELS (Activity → Orchestrator) ==========
+public record WarehouseInventory(
+  string WarehouseId,
+  string Location,
+  int ItemsAvailable,
+  DateTime CheckedAt);
+
+public record PaymentResult(
+  bool IsSuccessful,
+  string TransactionId,
+  decimal Amount,
+  DateTime ProcessedAt,
+  string? FailureReason = null);
+
+public record ShipmentResult(
+  string ShipmentId,
+  string OrderId,
+  string WarehouseId,
+  string TrackingNumber,
+  DateTime EstimatedDelivery);
+
+public record OrderFulfillmentResult(
+  string OrderId,
+  string Status = "Pending",
+  List&lt;WarehouseInventory&gt;? WarehouseInventories = null,
+  string? PaymentTransactionId = null,
+  string? ShipmentId = null,
+  string? TrackingNumber = null,
+  string? FailureReason = null);
+</pre>
+
+          <h3>3b. OrderFulfillmentOrchestrator.cs (Complete Orchestrator + Activities)</h3>
+          <p><strong>What:</strong> The complete orchestrator function with all inline comments explaining the workflow, plus all four activity functions in one file.</p>
+          <p><strong>Why:</strong> For this lab, we keep orchestrator + activities in one file for simplicity. Comments mark each workflow phase so you understand exactly what's happening.</p>
+          <p><strong>Where to paste:</strong> Create a new file <strong>OrderFulfillmentOrchestrator.cs</strong> and paste the entire content.</p>
+          <pre class="code" data-lang="csharp">using Microsoft.Azure.Functions.Worker;
+using Microsoft.DurableTask;
+using Microsoft.Extensions.Logging;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace DurableOrderLab;
+
+public static class OrderFulfillmentOrchestrator
+{
+  // ╔═════════════════════════════════════════════════════════════════════════╗
+  // ║                    ORCHESTRATOR FUNCTION                                ║
+  // ║                                                                         ║
+  // ║ This is the BRAIN of the workflow. It coordinates everything but        ║
+  // ║ never does I/O directly. It schedules activities and waits for results. ║
+  // ╚═════════════════════════════════════════════════════════════════════════╝
+
+  [Function(nameof(ProcessOrderOrchestrator))]
+  public static async Task&lt;OrderFulfillmentResult&gt; ProcessOrderOrchestrator(
+    [OrchestrationTrigger] TaskOrchestrationContext context,
+    FunctionContext fc)
+  {
+    // Create a replay-safe logger. Critical: Regular logging fails on replay.
+    var logger = context.CreateReplaySafeLogger(nameof(ProcessOrderOrchestrator));
+    
+    // Parse input (sent from HTTP starter or another orchestrator)
+    var input = context.GetInput&lt;CustomerOrder&gt;();
+
+    logger.LogInformation(
+      "🔄 [ORCHESTRATOR] Started order fulfillment workflow. OrderId={OrderId}, CustomerId={CustomerId}, ItemsCount={ItemsCount}",
+      input.OrderId, input.CustomerId, input.OrderItems.Count);
+
+    // Initialize result object that will be returned at the end
+    var result = new OrderFulfillmentResult(input.OrderId);
+
+    try
+    {
+      // ═══════════════════════════════════════════════════════════════════
+      // PHASE 1: FAN-OUT — Schedule parallel warehouse inventory checks
+      // ═══════════════════════════════════════════════════════════════════
+      // 
+      // Key insight: We schedule ALL warehouse checks WITHOUT waiting.
+      // This allows them to run in parallel instead of sequentially.
+      // Sequential = 2+2+2 = 6 seconds
+      // Parallel = ~2 seconds (3x faster!)
+      //
+
+      logger.LogInformation(
+        "🏭 [ORCHESTRATOR] PHASE 1: FAN-OUT — Scheduling {WarehouseCount} parallel inventory checks",
+        input.WarehouseIds.Count);
+
+      var inventoryCheckTasks = new List&lt;Task&lt;WarehouseInventory&gt;&gt;();
+      
+      // Loop through each warehouse and SCHEDULE the check (don't await yet!)
+      foreach (var warehouseId in input.WarehouseIds)
+      {
+        var task = context.CallActivityAsync&lt;WarehouseInventory&gt;(
+          nameof(CheckWarehouseInventory),
+          new InventoryCheckRequest(warehouseId, input.OrderItems));
+        
+        // Add task to list WITHOUT awaiting
+        // This is the KEY to fan-out: schedule work without blocking
+        inventoryCheckTasks.Add(task);
+      }
+
+      logger.LogInformation(
+        "✅ [ORCHESTRATOR] All {Count} warehouse checks scheduled. They are running NOW in parallel.",
+        inventoryCheckTasks.Count);
+
+      // ═══════════════════════════════════════════════════════════════════
+      // PHASE 2: FAN-IN — Wait for ALL parallel tasks to complete
+      // ═══════════════════════════════════════════════════════════════════
+      //
+      // Task.WhenAll() is the JOIN POINT where we wait for all parallel
+      // activities to finish before proceeding. This is critical!
+      //
+
+      logger.LogInformation("⏳ [ORCHESTRATOR] PHASE 2: FAN-IN — Waiting for all warehouse checks to complete...");
+      
+      var inventoryResults = await Task.WhenAll(inventoryCheckTasks);
+      
+      logger.LogInformation(
+        "✅ [ORCHESTRATOR] All warehouse checks completed! Got results from {Count} warehouses",
+        inventoryResults.Length);
+
+      result = result with { WarehouseInventories = inventoryResults.ToList() };
+
+      // ═══════════════════════════════════════════════════════════════════
+      // PHASE 3: SELECT — Choose the best warehouse
+      // ═══════════════════════════════════════════════════════════════════
+      //
+      // After collecting all inventory data, pick the warehouse with the
+      // most items available. The orchestrator does this selection logic.
+      //
+
+      var bestWarehouse = inventoryResults
+        .OrderByDescending(w =&gt; w.ItemsAvailable)
+        .First();
+
+      logger.LogInformation(
+        "🏆 [ORCHESTRATOR] PHASE 3: SELECT — Warehouse {WarehouseId} selected (Items available: {ItemsAvailable})",
+        bestWarehouse.WarehouseId, bestWarehouse.ItemsAvailable);
+
+      // ═══════════════════════════════════════════════════════════════════
+      // PHASE 4: SEQUENTIAL — Payment (must succeed before shipping)
+      // ═══════════════════════════════════════════════════════════════════
+      //
+      // From here on, activities are SEQUENTIAL (one at a time).
+      // Each await blocks until that activity completes.
+      // Payment must succeed before we can ship.
+      //
+
+      logger.LogInformation(
+        "💳 [ORCHESTRATOR] PHASE 4: SEQUENTIAL — Processing payment for order {OrderId}",
+        input.OrderId);
+
+      var paymentResult = await context.CallActivityAsync&lt;PaymentResult&gt;(
+        nameof(ProcessPayment),
+        new PaymentRequest(input.OrderId, input.CustomerId, input.TotalAmount));
+
+      // Check if payment succeeded. If not, fail the entire workflow.
+      if (!paymentResult.IsSuccessful)
+      {
+        logger.LogError(
+          "❌ [ORCHESTRATOR] Payment failed. Reason: {Reason}",
+          paymentResult.FailureReason);
+
+        result = result with
+        {
+          Status = "PaymentFailed",
+          FailureReason = paymentResult.FailureReason
+        };
+        return result;
+      }
+
+      result = result with { PaymentTransactionId = paymentResult.TransactionId };
+      logger.LogInformation(
+        "✅ [ORCHESTRATOR] Payment successful. TransactionId={TransactionId}",
+        paymentResult.TransactionId);
+
+      // ═══════════════════════════════════════════════════════════════════
+      // PHASE 5: SEQUENTIAL — Create shipment (only if payment succeeded)
+      // ═══════════════════════════════════════════════════════════════════
+
+      logger.LogInformation(
+        "📦 [ORCHESTRATOR] PHASE 5: Creating shipment from warehouse {WarehouseId}",
+        bestWarehouse.WarehouseId);
+
+      var shipmentResult = await context.CallActivityAsync&lt;ShipmentResult&gt;(
+        nameof(CreateShipment),
+        new ShipmentRequest(
+          input.OrderId,
+          bestWarehouse.WarehouseId,
+          input.DeliveryAddress,
+          input.OrderItems));
+
+      result = result with
+      {
+        ShipmentId = shipmentResult.ShipmentId,
+        TrackingNumber = shipmentResult.TrackingNumber
+      };
+
+      logger.LogInformation(
+        "✅ [ORCHESTRATOR] Shipment created. TrackingNumber={TrackingNumber}",
+        shipmentResult.TrackingNumber);
+
+      // ═══════════════════════════════════════════════════════════════════
+      // PHASE 6: SEQUENTIAL — Send customer notification
+      // ═══════════════════════════════════════════════════════════════════
+
+      logger.LogInformation(
+        "📧 [ORCHESTRATOR] PHASE 6: Sending customer notification");
+
+      await context.CallActivityAsync(
+        nameof(SendCustomerNotification),
+        new NotificationRequest(
+          input.CustomerId,
+          input.OrderId,
+          $"Your order has been shipped! Tracking: {shipmentResult.TrackingNumber}",
+          shipmentResult.TrackingNumber));
+
+      result = result with { Status = "Completed" };
+      logger.LogInformation("🎉 [ORCHESTRATOR] Workflow completed successfully");
+    }
+    catch (Exception ex)
+    {
+      logger.LogError(ex, "❌ [ORCHESTRATOR] Unexpected error for OrderId={OrderId}", input.OrderId);
+      result = result with
+      {
+        Status = "Failed",
+        FailureReason = ex.Message
+      };
+      throw;
+    }
+
+    return result;
+  }
+
+  // ╔═════════════════════════════════════════════════════════════════════════╗
+  // ║                    ACTIVITY FUNCTIONS                                   ║
+  // ║                                                                         ║
+  // ║ Activities perform the actual work (I/O, computations, etc.).           ║
+  // ║ They are called by the orchestrator and can run in parallel or serial.  ║
+  // ╚═════════════════════════════════════════════════════════════════════════╝
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ACTIVITY 1: Check Warehouse Inventory
+  // Called 3 times in parallel (once per warehouse)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  [Function(nameof(CheckWarehouseInventory))]
+  public static WarehouseInventory CheckWarehouseInventory(
+    [ActivityTrigger] InventoryCheckRequest request,
+    FunctionContext executionContext)
+  {
+    var logger = executionContext.GetLogger(nameof(CheckWarehouseInventory));
+
+    logger.LogInformation(
+      "🔍 [ACTIVITY] Checking inventory at warehouse {WarehouseId}",
+      request.WarehouseId);
+
+    // In real apps, query your warehouse database here
+    // For now, simulate with random data
+    int itemsAvailable = new Random().Next(0, 100);
+
+    var result = new WarehouseInventory(
+      request.WarehouseId,
+      $"Warehouse-{request.WarehouseId}",
+      itemsAvailable,
+      DateTime.UtcNow);
+
+    logger.LogInformation(
+      "✅ [ACTIVITY] Warehouse {WarehouseId} has {ItemsAvailable} items available",
+      request.WarehouseId, itemsAvailable);
+
+    return result;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ACTIVITY 2: Process Payment
+  // Called once, only if all inventory checks succeeded
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  [Function(nameof(ProcessPayment))]
+  public static PaymentResult ProcessPayment(
+    [ActivityTrigger] PaymentRequest request,
+    FunctionContext executionContext)
+  {
+    var logger = executionContext.GetLogger(nameof(ProcessPayment));
+
+    logger.LogInformation(
+      "💳 [ACTIVITY] Processing payment. OrderId={OrderId}, Amount={Amount:C}",
+      request.OrderId, request.Amount);
+
+    // In real apps, call Stripe, Square, or your payment provider here
+    // For now, simulate with 95% success rate
+    bool paymentSucceeded = new Random().Next(0, 100) &gt; 5;
+
+    if (paymentSucceeded)
+    {
+      var transactionId = $"TXN-{Guid.NewGuid():N}".Substring(0, 20);
+      var result = new PaymentResult(
+        true,
+        transactionId,
+        request.Amount,
+        DateTime.UtcNow);
+
+      logger.LogInformation(
+        "✅ [ACTIVITY] Payment successful. TransactionId={TransactionId}",
+        transactionId);
+
+      return result;
+    }
+    else
+    {
+      logger.LogWarning("❌ [ACTIVITY] Payment failed");
+      return new PaymentResult(false, "", 0, DateTime.UtcNow, "Card declined");
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ACTIVITY 3: Create Shipment
+  // Called once, only if payment succeeded
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  [Function(nameof(CreateShipment))]
+  public static ShipmentResult CreateShipment(
+    [ActivityTrigger] ShipmentRequest request,
+    FunctionContext executionContext)
+  {
+    var logger = executionContext.GetLogger(nameof(CreateShipment));
+
+    logger.LogInformation(
+      "📦 [ACTIVITY] Creating shipment. OrderId={OrderId}, WarehouseId={WarehouseId}",
+      request.OrderId, request.WarehouseId);
+
+    var result = new ShipmentResult(
+      $"SHIP-{Guid.NewGuid():N}".Substring(0, 15),
+      request.OrderId,
+      request.WarehouseId,
+      $"TRK{DateTime.UtcNow.Ticks}".Substring(0, 15),
+      DateTime.UtcNow.AddDays(3));
+
+    logger.LogInformation(
+      "✅ [ACTIVITY] Shipment created. TrackingNumber={TrackingNumber}",
+      result.TrackingNumber);
+
+    return result;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ACTIVITY 4: Send Customer Notification
+  // Called last, after shipment is created
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  [Function(nameof(SendCustomerNotification))]
+  public static void SendCustomerNotification(
+    [ActivityTrigger] NotificationRequest request,
+    FunctionContext executionContext)
+  {
+    var logger = executionContext.GetLogger(nameof(SendCustomerNotification));
+
+    logger.LogInformation(
+      "📧 [ACTIVITY] Sending notification to customer {CustomerId} for order {OrderId}",
+      request.CustomerId, request.OrderId);
+
+    // In real apps, call SendGrid (email) or Twilio (SMS) here
+    // For now, just log the notification
+
+    logger.LogInformation(
+      "✅ [ACTIVITY] Notification sent. TrackingNumber={TrackingNumber}",
+      request.TrackingNumber);
+  }
+}
+</pre>
+
+          <h3>4a. HTTP Starter Function</h3>
+          <p><strong>What:</strong> The HTTP-triggered function that starts the orchestrator workflow. It receives an order via HTTP POST, initiates the orchestrator, and returns status URLs for monitoring.</p>
+          <p><strong>Why:</strong> Activities cannot be called directly from HTTP triggers (orchestrators must call them). This starter bridges the HTTP world to the durable workflow.</p>
+          <p><strong>Where to paste:</strong> The template already created <strong>Function1.cs</strong>. Rename it to <strong>OrderHttpStarter.cs</strong> and replace its content with this code.</p>
+          <pre class="code" data-lang="csharp">using System;
+using System.IO;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Azure.Functions.Worker.Http;
+using Microsoft.DurableTask.Client;
+using Microsoft.Extensions.Logging;
+
+namespace DurableOrderLab;
+
+public static class OrderHttpStarter
+{
+  [Function("StartOrderFulfillment")]
+  public static async Task&lt;HttpResponseData&gt; StartOrderFulfillment(
+    [HttpTrigger(AuthorizationLevel.Anonymous, "post")] HttpRequestData req,
+    [DurableClient] DurableTaskClient durableClient,
+    FunctionContext executionContext)
+  {
+    var logger = executionContext.GetLogger("StartOrderFulfillment");
+
+    try
+    {
+      // Read the request body as a string
+      var body = await new StreamReader(req.Body).ReadToEndAsync();
+      
+      // Deserialize JSON to CustomerOrder using System.Text.Json
+      var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+      var order = JsonSerializer.Deserialize&lt;CustomerOrder&gt;(body, options);
+
+      if (order == null)
+      {
+        var errorResponse = req.CreateResponse(System.Net.HttpStatusCode.BadRequest);
+        await errorResponse.WriteAsJsonAsync(new { error = "Invalid order data" });
+        return errorResponse;
+      }
+
+      logger.LogInformation(
+        "🚀 [HTTP_START] Starting order fulfillment. OrderId={OrderId}, CustomerId={CustomerId}",
+        order.OrderId, order.CustomerId);
+
+      // Start the orchestrator instance and pass the order as input
+      string instanceId = await durableClient.ScheduleNewOrchestrationInstanceAsync(
+        nameof(OrderFulfillmentOrchestrator.ProcessOrderOrchestrator),
+        order);
+
+      logger.LogInformation(
+        "✅ [HTTP_START] Orchestration started. InstanceId={InstanceId}",
+        instanceId);
+
+      // Return 202 (Accepted) with check-status and other monitoring URLs
+      return await durableClient.CreateCheckStatusResponseAsync(req, instanceId);
+    }
+    catch (Exception ex)
+    {
+      logger.LogError(ex, "❌ [HTTP_START] Error starting order fulfillment");
+      var response = req.CreateResponse(System.Net.HttpStatusCode.BadRequest);
+      await response.WriteAsJsonAsync(new { error = "Failed to start: " + ex.Message });
+      return response;
+    }
+  }
+}
+</pre>
+
+          <h3>Testing the Workflow</h3>
+          
+          <h3>🎯 Key Separation of Concerns</h3>
+          <p><strong>Orchestrator vs. Activities</strong>: This design separates workflow logic from business logic:</p>
+          <ul>
+            <li><strong>Orchestrator</strong> (ProcessOrderOrchestrator): Decides WHAT to do and in WHAT ORDER. <strong>Never does I/O directly.</strong></li>
+            <li><strong>Activities</strong> (CheckWarehouseInventory, ProcessPayment, etc.): Perform actual work (database queries, API calls, external services).</li>
+          </ul>
+
+          <h3>⚡ The Fan-Out/Fan-In Pattern Explained</h3>
+          <p>This lab demonstrates a powerful parallel processing pattern used for:</p>
+          <ul>
+            <li>Checking availability across multiple locations simultaneously</li>
+            <li>Calling multiple external services in parallel</li>
+            <li>Processing batch operations concurrently</li>
+          </ul>
+
+          <strong>How it works in the orchestrator:</strong>
+          <pre class="code" data-lang="csharp">// FAN-OUT: Schedule multiple activities, but DON'T await immediately
+var inventoryCheckTasks = new List&lt;Task&lt;WarehouseInventory&gt;&gt;();
+foreach (var warehouseId in input.WarehouseIds)  // 3 warehouses
+{
+  // Schedule each warehouse check—they all start now
+  var task = context.CallActivityAsync&lt;WarehouseInventory&gt;(
+    nameof(CheckWarehouseInventory),
+    new InventoryCheckRequest { WarehouseId = warehouseId, OrderItems = input.OrderItems });
+  
+  inventoryCheckTasks.Add(task);  // Don't await yet!
+}
+// All 3 warehouse checks are NOW RUNNING IN PARALLEL ⚡⚡⚡
+
+// FAN-IN: Wait for ALL parallel tasks to complete
+var inventoryResults = await Task.WhenAll(inventoryCheckTasks);
+// All 3 warehouses have now reported their inventory status
+</pre>
+
+          <strong>Performance Comparison:</strong>
+          <ul>
+            <li><strong>Sequential (no fan-out):</strong> 2s + 2s + 2s = 6 seconds total ⏱️</li>
+            <li><strong>Fan-out/Fan-in (parallel):</strong> All 3 at once = ~2 seconds total ⚡ (3x faster!)</li>
+          </ul>
+
+          <h3>🔄 Controlling Fan-Out Concurrency</h3>
+          <p>You can limit the maximum number of parallel activities in <strong>host.json</strong>:</p>
+          <pre class="code" data-lang="json">{
+  "version": "2.0",
+  "durableTask": {
+    "maxConcurrentActivityFunctions": 10,    // Max 10 activities in parallel (default)
+    "maxConcurrentOrchestratorFunctions": 10 // Max 10 orchestrators in parallel
+  }
+}
+</pre>
+
+          <strong>To manually limit parallelism in code (e.g., max 3 parallel warehouse checks):</strong>
+          <pre class="code" data-lang="csharp">// Process in batches instead of all at once
+var batchSize = 3;
+var allInventories = new List&lt;WarehouseInventory&gt;();
+
+for (int i = 0; i &lt; inventoryCheckTasks.Count; i += batchSize)
+{
+  var batch = inventoryCheckTasks.Skip(i).Take(batchSize);
+  var batchResults = await Task.WhenAll(batch);
+  allInventories.AddRange(batchResults);
+  
+  logger.LogInformation("✅ Completed batch {Batch} with {Count} warehouses", 
+    (i / batchSize) + 1, batchResults.Length);
+}
+</pre>
+
+        </section>
+
+        <section id="step4" class="section-card reveal">
+          <h2>Step 4: Run and Test Locally in Visual Studio</h2>
+          
+          <h3>4a. Start the Function App</h3>
+          <ol>
+            <li>Press <strong>F5</strong> in Visual Studio to start the local runtime.</li>
+            <li>You should see: <code>Azure Functions Core Tools</code> output in the debug console.</li>
+            <li>The HTTP trigger endpoint will be logged: <code>http://localhost:7071/api/StartOrderFulfillment</code></li>
+          </ol>
+
+          <h3>4b. Send a Test Order</h3>
+          <p>Use <strong>Postman</strong> or <strong>VS Code REST Client</strong> to POST this test order:</p>
+          <pre class="code" data-lang="json">POST http://localhost:7071/api/StartOrderFulfillment
+Content-Type: application/json
+
+{
+  "orderId": "ORDER-2026-001",
+  "customerId": "CUST-12345",
+  "totalAmount": 299.99,
+  "deliveryAddress": "123 Main St, Seattle, WA 98101",
+  "warehouseIds": ["WH-EAST", "WH-CENTRAL", "WH-WEST"],
+  "orderItems": [
+    {
+      "productId": "SKU-LAPTOP-001",
+      "quantity": 1,
+      "unitPrice": 1299.99
+    },
+    {
+      "productId": "SKU-MOUSE-001",
+      "quantity": 2,
+      "unitPrice": 49.99
+    }
+  ]
+}
+</pre>
+
+          <h3>4c. Expected Response from Azure</h3>
+          <p>You'll receive a <strong>202 Accepted</strong> response with orchestration management URLs. Azure provides multiple endpoints for monitoring and controlling the orchestration:</p>
+          <pre class="code" data-lang="json">{
+  "Id": "abc123def456ghi789",
+  "StatusQueryGetUri": "https://fa-durable-lab-demo-xxxxxxxxxxxxx.eastus.azurewebsites.net/runtime/webhooks/durabletask/instances/abc123def456ghi789?code=YOUR_FUNCTION_KEY",
+  "SendEventPostUri": "https://fa-durable-lab-demo-xxxxxxxxxxxxx.eastus.azurewebsites.net/runtime/webhooks/durabletask/instances/abc123def456ghi789/raiseEvent/{eventName}?code=YOUR_FUNCTION_KEY",
+  "TerminatePostUri": "https://fa-durable-lab-demo-xxxxxxxxxxxxx.eastus.azurewebsites.net/runtime/webhooks/durabletask/instances/abc123def456ghi789/terminate?reason={text}&amp;code=YOUR_FUNCTION_KEY",
+  "PurgeHistoryDeleteUri": "https://fa-durable-lab-demo-xxxxxxxxxxxxx.eastus.azurewebsites.net/runtime/webhooks/durabletask/instances/abc123def456ghi789?code=YOUR_FUNCTION_KEY",
+  "RestartPostUri": "https://fa-durable-lab-demo-xxxxxxxxxxxxx.eastus.azurewebsites.net/runtime/webhooks/durabletask/instances/abc123def456ghi789/restart?code=YOUR_FUNCTION_KEY",
+  "SuspendPostUri": "https://fa-durable-lab-demo-xxxxxxxxxxxxx.eastus.azurewebsites.net/runtime/webhooks/durabletask/instances/abc123def456ghi789/suspend?reason={text}&amp;code=YOUR_FUNCTION_KEY",
+  "ResumePostUri": "https://fa-durable-lab-demo-xxxxxxxxxxxxx.eastus.azurewebsites.net/runtime/webhooks/durabletask/instances/abc123def456ghi789/resume?reason={text}&amp;code=YOUR_FUNCTION_KEY",
+  "RewindPostUri": "https://fa-durable-lab-demo-xxxxxxxxxxxxx.eastus.azurewebsites.net/runtime/webhooks/durabletask/instances/abc123def456ghi789/rewind?reason={text}&amp;code=YOUR_FUNCTION_KEY"
+}
+</pre>
+
+          <h3>Understanding the Response URIs</h3>
+          <p><strong>Each URI serves a specific purpose for orchestration management:</strong></p>
+          <ul>
+            <li><strong>Id</strong>: Unique identifier for this orchestration instance. Use this to track the workflow.</li>
+            <li><strong>StatusQueryGetUri</strong>: 🔍 <strong>GET</strong> this URL to check the current status, output, and history of the orchestration.</li>
+            <li><strong>SendEventPostUri</strong>: 📤 <strong>POST</strong> to this URL to send external events to the orchestration (for handling external input during execution).</li>
+            <li><strong>TerminatePostUri</strong>: ⛔ <strong>POST</strong> to forcefully terminate a running orchestration with a reason.</li>
+            <li><strong>PurgeHistoryDeleteUri</strong>: 🗑️ <strong>DELETE</strong> to remove execution history for this orchestration instance.</li>
+            <li><strong>RestartPostUri</strong>: 🔄 <strong>POST</strong> to restart a completed orchestration from the beginning.</li>
+            <li><strong>SuspendPostUri</strong>: ⏸️ <strong>POST</strong> to temporarily pause the orchestration (resumable later).</li>
+            <li><strong>ResumePostUri</strong>: ▶️ <strong>POST</strong> to resume a suspended orchestration.</li>
+            <li><strong>RewindPostUri</strong>: ⏪ <strong>POST</strong> to rewind a completed orchestration to a specific checkpoint (for retries on failure).</li>
+          </ul>
+
+          <h3>4d. Monitor Orchestration Status</h3>
+          <p>Use the <strong>StatusQueryGetUri</strong> to check the orchestration status:</p>
+          <pre class="code">GET https://fa-durable-lab-demo-xxxxxxxxxxxxx.eastus.azurewebsites.net/runtime/webhooks/durabletask/instances/abc123def456ghi789?code=YOUR_FUNCTION_KEY</pre>
+
+          <p>The response will show the orchestration state. Example completed workflow:</p>
+          <pre class="code" data-lang="json">{
+  "name": "ProcessOrderOrchestrator",
+  "instanceId": "23da6b7bfec34758bf5d4bfd81a6de79",
+  "runtimeStatus": "Completed",
+  "input": {
+    "OrderId": "ORDER-2026-001",
+    "CustomerId": "CUST-12345",
+    "OrderItems": [
+      {
+        "ProductId": "SKU-LAPTOP-001",
+        "Quantity": 1,
+        "UnitPrice": 1299.99
+      },
+      {
+        "ProductId": "SKU-MOUSE-001",
+        "Quantity": 2,
+        "UnitPrice": 49.99
+      }
+    ],
+    "TotalAmount": 299.99,
+    "WarehouseIds": [
+      "WH-EAST",
+      "WH-CENTRAL",
+      "WH-WEST"
+    ],
+    "DeliveryAddress": "123 Main St, Seattle, WA 98101"
+  },
+  "customStatus": null,
+  "output": {
+    "OrderId": "ORDER-2026-001",
+    "Status": "Completed",
+    "WarehouseInventories": [
+      {
+        "WarehouseId": "WH-EAST",
+        "Location": "Warehouse-WH-EAST",
+        "ItemsAvailable": 15,
+        "CheckedAt": "2026-07-04T01:24:43.9975344Z"
+      },
+      {
+        "WarehouseId": "WH-CENTRAL",
+        "Location": "Warehouse-WH-CENTRAL",
+        "ItemsAvailable": 79,
+        "CheckedAt": "2026-07-04T01:24:43.996884Z"
+      },
+      {
+        "WarehouseId": "WH-WEST",
+        "Location": "Warehouse-WH-WEST",
+        "ItemsAvailable": 59,
+        "CheckedAt": "2026-07-04T01:24:43.9936369Z"
+      }
+    ],
+    "PaymentTransactionId": "TXN-79d7a223e63a4e08",
+    "ShipmentId": "SHIP-3face9b922",
+    "TrackingNumber": "TRK639187250852",
+    "FailureReason": null
+  },
+  "createdTime": "2026-07-04T01:24:37Z",
+  "lastUpdatedTime": "2026-07-04T01:24:45Z"
+}
+</pre>
+
+          <h3>4e. Viewing the Detailed Logs</h3>
+          <p>In the Visual Studio debug console, you'll see logs tracking every step with emoji markers. The logs show:</p>
+          <ul>
+            <li><strong>🚀 [HTTP_START]</strong> — HTTP trigger received and orchestration started</li>
+            <li><strong>🔄 [ORCHESTRATOR]</strong> — Orchestrator deciding what to do next</li>
+            <li><strong>🏭 [ORCHESTRATOR] Fanning out</strong> — Multiple warehouses checked in parallel</li>
+            <li><strong>🔍 [ACTIVITY]</strong> — Individual warehouse inventory checks happening simultaneously</li>
+            <li><strong>✅ [ORCHESTRATOR] All warehouse...completed</strong> — Join point, all results collected</li>
+            <li><strong>💳 [ACTIVITY]</strong> — Payment processing (sequential)</li>
+            <li><strong>📦 [ACTIVITY]</strong> — Shipment creation (sequential)</li>
+            <li><strong>📧 [ACTIVITY]</strong> — Customer notification (sequential)</li>
+            <li><strong>🎉 [ORCHESTRATOR] completed successfully</strong> — Entire workflow finished</li>
+          </ul>
+
+          <strong>Key Observation:</strong> Notice how the 3 warehouse checks all appear in quick succession, then "All warehouse...completed" appears once—this is the fan-out/fan-in pattern in action!
+
+        </section>
+
+        <section id="step5" class="section-card reveal">
+          <h2>Step 5: Deploy to Azure</h2>
+          <ol>
+              <li>Right-click the project and choose <strong>Publish</strong>.</li>
+              <li>In the publish target dialog, select <strong>Azure</strong> and click <strong>Next</strong>.</li>
+              <li>Select <strong>Azure Function App</strong> and click <strong>Next</strong>.</li>
+              <li>Choose the Function App you want to deploy to. If you do not see your apps yet, sign in to Azure first, then refresh the list and select the correct Function App.</li>
+              <li>Click <strong>Next</strong>.</li>
+              <li>Choose <strong>Publish (generates pubxml file)</strong>.</li>
+              <li>Click <strong>Finish</strong>.</li>
+              <li>On the final publish profile screen, click <strong>Publish</strong>.</li>
+          </ol>
+        </section>
+
+        <section id="step6" class="section-card reveal">
+          <h2>Step 6: Test in Azure</h2>
+          <ul>
+            <li>Get the published HTTP endpoint from Azure.</li>
+            <li>POST a test order JSON to the <code>StartOrderFulfillment</code> endpoint.</li>
+            <li>Check Application Insights to view orchestration traces and logs.</li>
+            <li>You should see the same fan-out/fan-in pattern and detailed activity logs.</li>
+          </ul>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="dotnet-lab02-timer-daily-report-vscode.html"><small>Previous</small><strong>&larr; Lab 02</strong></a>
+          <a class="next" href="dotnet-lab04-eventgrid-blob-processor-vs2026.html"><small>Next lab</small><strong>Lab 04 &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#prerequisites">Required Downloads and Tools</a>
+        <a href="#step1">Step 1: Create Project</a>
+        <a href="#step2">Step 2: Verify Durable Package</a>
+        <a href="#step3">Step 3: Add Orchestrator Code</a>
+        <a href="#step3b">Step 3b: HTTP Starter</a>
+        <a href="#step3c">Step 3c: Code Architecture</a>
+        <a href="#step4">Step 4: Run and Test Locally</a>
+        <a href="#step5">Step 5: Deploy to Azure</a>
+        <a href="#step6">Step 6: Test in Azure</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

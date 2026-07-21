@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Function Apps Developer Workshop - Detailed Training Guide</title>
+  <meta name="description" content="Detailed workshop guide for trainers and attendees covering the Azure Function Apps Developer Workshop." />
+  <style>
+    :root {
+      --azure-blue: #0078d4;
+      --azure-blue-strong: #005a9e;
+      --azure-blue-soft: #eaf3fb;
+      --surface: #ffffff;
+      --surface-alt: #f5f9fd;
+      --text: #1f2937;
+      --muted: #5b6472;
+      --border: #d8e2ec;
+      --accent-green: #107c10;
+      --accent-orange: #d97800;
+      --accent-red: #d83b01;
+      --accent-purple: #7a3db8;
+      --shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
+      --max-width: 1080px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 0%, rgba(0, 120, 212, 0.14), transparent 26%),
+        radial-gradient(circle at 90% 0%, rgba(122, 61, 184, 0.10), transparent 24%),
+        linear-gradient(180deg, #f8fbfe 0%, #ffffff 100%);
+      font-family: "Segoe UI", "Segoe UI Variable", Tahoma, sans-serif;
+      line-height: 1.62;
+    }
+
+    body { padding: 28px; }
+
+    .page {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(216, 226, 236, 0.9);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .hero {
+      padding: 30px 32px 24px;
+      background: linear-gradient(135deg, rgba(0, 120, 212, 0.08), rgba(122, 61, 184, 0.05));
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px;
+      color: var(--azure-blue-strong);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, h4 { margin: 0; line-height: 1.15; }
+
+    h1 {
+      font-size: clamp(2rem, 3.4vw, 3.4rem);
+      color: var(--azure-blue-strong);
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 78ch;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .content {
+      padding: 28px 32px 34px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--azure-blue-soft);
+      color: var(--azure-blue-strong);
+      font-size: 0.82rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+      flex: 0 0 auto;
+      box-shadow: inset 0 0 0 1px rgba(0, 120, 212, 0.08);
+    }
+
+    .section-head h2 {
+      font-size: 1.28rem;
+      color: var(--text);
+    }
+
+    .section-copy {
+      margin: 0 0 14px;
+      color: var(--muted);
+      max-width: 82ch;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .summary-box {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .summary-item {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .summary-item span {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--azure-blue-strong);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+            .summary-item p { margin: 0; }
+
+            .topic {
+              background: linear-gradient(180deg, #fff, #fbfdff);
+              border: 1px solid var(--border);
+              border-radius: 16px;
+              padding: 16px;
+              break-inside: avoid;
+            }
+
+            .topic strong {
+              display: block;
+              margin-bottom: 8px;
+              color: var(--azure-blue-strong);
+              font-size: 1rem;
+            }
+
+            .topic p {
+              margin: 0;
+              color: var(--text);
+            }
+
+            .topic ul {
+              margin: 10px 0 0;
+              padding-left: 18px;
+            }
+
+            .topic li + li { margin-top: 6px; }
+
+            .callout {
+              border-left: 4px solid var(--azure-blue);
+              background: var(--azure-blue-soft);
+              padding: 14px 16px;
+              border-radius: 12px;
+              color: var(--text);
+            }
+
+            .callout strong {
+              display: block;
+              margin-bottom: 4px;
+              color: var(--azure-blue-strong);
+            }
+
+            .callout.green { border-left-color: var(--accent-green); background: #edf9ee; }
+            .callout.orange { border-left-color: var(--accent-orange); background: #fff5e8; }
+            .callout.red { border-left-color: var(--accent-red); background: #fdeee9; }
+            .callout.purple { border-left-color: var(--accent-purple); background: #f6effc; }
+
+            .timeline {
+              display: grid;
+              gap: 12px;
+            }
+
+            .step {
+              display: grid;
+              grid-template-columns: 34px 1fr;
+              gap: 12px;
+              align-items: start;
+              background: #fff;
+              border: 1px solid var(--border);
+              border-radius: 14px;
+              padding: 14px;
+              break-inside: avoid;
+            }
+
+            .step .num {
+              width: 34px;
+              height: 34px;
+              border-radius: 999px;
+              display: grid;
+              place-items: center;
+              background: var(--azure-blue-soft);
+              color: var(--azure-blue-strong);
+              font-weight: 800;
+              font-variant-numeric: tabular-nums;
+              flex: 0 0 auto;
+            }
+
+            .step strong {
+              display: block;
+              margin-bottom: 4px;
+              color: var(--text);
+            }
+
+            .page-break {
+              break-before: page;
+              page-break-before: always;
+            }
+
+            @page {
+              size: A4;
+              margin: 14mm;
+            }
+
+            @media print {
+              body { padding: 0; background: #fff; }
+              .page {
+                max-width: none;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+                background: #fff;
+              }
+              .card,
+              .topic,
+              .step,
+              .summary-item {
+                break-inside: avoid;
+              }
+            }
+
+            @media (max-width: 960px) {
+              body { padding: 16px; }
+              .grid-3,
+              .summary-box { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            }
+
+            @media (max-width: 720px) {
+              .hero,
+              .content { padding-left: 18px; padding-right: 18px; }
+              .grid-2,
+              .grid-3,
+              .summary-box { grid-template-columns: 1fr; }
+            }
+          </style>
+        </head>
+        <body>
+          <main class="page">
+            <header class="hero">
+              <p class="eyebrow">Detailed Companion Guide</p>
+              <h1>Azure Function Apps Developer Workshop</h1>
+              <p class="subtitle">This companion page expands the workshop into a detailed training reference. Use it for deeper walkthroughs, trainer notes, and customer discussions when you want more context than the attendee handout provides.</p>
+              <div class="meta-row">
+                <span class="pill">Multi-page detailed guide</span>
+                <span class="pill">Customer-facing wording</span>
+                <span class="pill">Print-ready in browser</span>
+              </div>
+            </header>
+
+            <section class="content">
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">01</span>
+                  <h2>Workshop at a Glance</h2>
+                </div>
+                <p class="section-copy">The workshop is designed to help customers understand the Azure Functions platform from the ground up, then connect those concepts to real workload choices. The flow starts with the runtime model and expands into hosting, architecture, security, operations, integration, and delivery practices.</p>
+                <div class="summary-box">
+                  <div class="summary-item"><span>Goal</span><p>Help teams choose and operate the right function app model.</p></div>
+                  <div class="summary-item"><span>Audience</span><p>Developers, architects, platform teams, and DevOps engineers.</p></div>
+                  <div class="summary-item"><span>Outcome</span><p>Production-ready understanding of function app design and delivery.</p></div>
+                  <div class="summary-item"><span>Style</span><p>Hands-on walkthrough with practical discussion points.</p></div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">02</span>
+                  <h2>Platform Fundamentals</h2>
+                </div>
+                <div class="grid-2">
+                  <div class="topic"><strong>What Azure Functions is</strong><p>Azure Functions is an event-driven compute service. You write code that reacts to events while the platform handles server management, scaling behavior, and much of the operational plumbing.</p></div>
+                  <div class="topic"><strong>Why serverless matters</strong><p>Serverless changes how teams think about application design. Instead of sizing a fixed server, teams decide how the code should react to incoming events and what platform behavior best fits the workload.</p></div>
+                  <div class="topic"><strong>Triggers and bindings</strong><p>Triggers start execution and bindings move data in and out of the function. That model reduces boilerplate and keeps the code focused on the business action instead of transport details.</p></div>
+                  <div class="topic"><strong>Function app boundary</strong><p>A function app is the unit of deployment, scaling, configuration, and lifecycle management. Understanding that boundary is essential when decomposing systems into separate workloads.</p></div>
+                </div>
+                <ul>
+                  <li>Event-driven design fits scenarios where the application should respond to messages, timers, HTTP requests, storage events, or external signals.</li>
+                  <li>The workshop emphasizes that runtime behavior is as important as code structure because cold start, scale-out, and network reach directly affect user experience.</li>
+                  <li>Keeping the model simple helps teams avoid overengineering the first version of a solution.</li>
+                </ul>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">03</span>
+                  <h2>Runtime and Lifecycle</h2>
+                </div>
+                <p class="section-copy">The runtime lifecycle section explains how functions move from idle to execution, how requests are handled when the app is warm, and what changes during scale-out and cold start events. This is often where customers decide whether they need a consumption-style model or something more always-on.</p>
+                <div class="grid-3">
+                  <div class="topic"><strong>Cold start</strong><p>Cold start is the delay when an app has to initialize before handling traffic. The workshop explains why this matters, where it shows up, and how the plan choice changes the user experience.</p></div>
+                  <div class="topic"><strong>Warm execution</strong><p>Warm execution is the fast path when the platform already has an active host ready to process requests. Understanding warm behavior helps teams reason about latency and throughput.</p></div>
+                  <div class="topic"><strong>Scale controller</strong><p>The scale controller observes signals and decides when more instances are needed. That logic is central to serverless economics and to how the app responds to bursty traffic.</p></div>
+                </div>
+                <div class="timeline" style="margin-top:14px;">
+                  <div class="step"><div class="num">1</div><div><strong>Event arrives</strong><div>The trigger receives the event, such as an HTTP call, queue message, timer, or service event.</div></div></div>
+                  <div class="step"><div class="num">2</div><div><strong>Host activates</strong><div>The function host initializes the runtime and prepares the function app for execution.</div></div></div>
+                  <div class="step"><div class="num">3</div><div><strong>Code executes</strong><div>The function runs the business logic and uses bindings to read or write data as needed.</div></div></div>
+                  <div class="step"><div class="num">4</div><div><strong>Platform scales or idles</strong><div>The app stays warm for additional work or returns to an idle state until the next event arrives.</div></div></div>
+                </div>
+              </section>
+
+              <section class="card page-break">
+                <div class="section-head">
+                  <span class="badge">04</span>
+                  <h2>Hosting Plan Decisioning</h2>
+                </div>
+                <p class="section-copy">Hosting choice is one of the most important decisions in the workshop. The same workload can look very different depending on whether the team wants scale-to-zero behavior, always-ready capacity, dedicated hosting, or container-based deployment.</p>
+                <div class="grid-2">
+                  <div class="topic"><strong>Flex Consumption</strong><p>Use this when you want modern serverless behavior with efficient scaling and the ability to go to zero when idle. It is often the starting point for new event-driven applications.</p><ul><li>Good for bursty or unpredictable traffic.</li><li>Useful when cost optimization is a primary concern.</li><li>Strong fit when the team wants a serverless-first posture.</li></ul></div>
+                  <div class="topic"><strong>Elastic Premium</strong><p>Choose this when the customer needs better cold-start characteristics, always-ready instances, or more consistent runtime behavior while still staying in the Functions model.</p><ul><li>Useful when latency matters more than scale-to-zero cost savings.</li><li>Appropriate when the app needs a more predictable warm path.</li><li>Often selected for production workloads with stricter performance expectations.</li></ul></div>
+                  <div class="topic"><strong>App Service</strong><p>Some function apps belong inside a traditional App Service estate, especially when the customer already standardizes on dedicated web hosting or wants a more familiar environment.</p><ul><li>Good when teams want dedicated hosting and familiar app service controls.</li><li>Useful in migration scenarios where the org already has App Service patterns.</li></ul></div>
+                  <div class="topic"><strong>Azure Container Apps</strong><p>This option fits teams that want Functions packaged and run as containers in a cloud-native environment with event-driven scaling and broader platform flexibility.</p><ul><li>Strong fit for container-first teams.</li><li>Useful when the app needs container orchestration patterns around it.</li></ul></div>
+                </div>
+                <div class="callout orange" style="margin-top:14px;"><strong>Decision tip</strong>Use the workload as the starting point. Then compare latency, scale behavior, network requirements, operational ownership, and cost expectations before picking a plan.</div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">05</span>
+                  <h2>Architecture</h2>
+                </div>
+                <p class="section-copy">Architecture is where the workshop turns the platform model into system design decisions. The goal is to help attendees decompose applications into focused units that react to events cleanly and can be supported over time.</p>
+                <div class="grid-2">
+                  <div class="topic"><strong>Event-driven boundaries</strong><p>Keep each function narrow in purpose. That keeps the code easy to reason about and helps the customer map responsibilities to small operational units.</p></div>
+                  <div class="topic"><strong>Durable workflows</strong><p>When the workflow needs orchestration, retries, fan-out/fan-in, or long-running execution, the training shows why durable orchestration is the right fit.</p></div>
+                </div>
+                <div class="grid-3" style="margin-top:14px;">
+                  <div class="callout green"><strong>Idempotency</strong>Design functions so reprocessing the same event does not create duplicate side effects.</div>
+                  <div class="callout red"><strong>Failure handling</strong>Expect retries, poison messages, and downstream instability; design for controlled failure rather than silent loss.</div>
+                  <div class="callout purple"><strong>Operational simplicity</strong>Keep enough structure to be safe, but not so much that the customer cannot own the system after the workshop.</div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">06</span>
+                  <h2>Security</h2>
+                </div>
+                <p class="section-copy">Security is presented as a default design constraint, not a late-stage checklist. The workshop uses realistic guidance for identity, secrets, and network access so the solution can be deployed safely in enterprise environments.</p>
+                <div class="grid-3">
+                  <div class="topic"><strong>Managed identity</strong><p>Prefer managed identity wherever the app needs access to Azure resources. It removes the burden of storing secrets and makes access easier to govern.</p></div>
+                  <div class="topic"><strong>Secrets and configuration</strong><p>Secrets should stay out of source code and out of manual deployment steps. The training emphasizes secure configuration patterns that are easy to audit later.</p></div>
+                  <div class="topic"><strong>Network boundaries</strong><p>Some workloads require private access, restricted exposure, or tighter routing. The workshop helps attendees explain when those constraints change the hosting choice.</p></div>
+                </div>
+              </section>
+
+              <section class="card page-break">
+                <div class="section-head">
+                  <span class="badge">07</span>
+                  <h2>Monitoring and Observability</h2>
+                </div>
+                <p class="section-copy">Monitoring and observability are treated as the customer’s safety net. The workshop explains how to capture the signals that matter, how to read them, and how to use them to support troubleshooting and operations.</p>
+                <div class="grid-2">
+                  <div class="topic"><strong>Logs and traces</strong><p>Logs tell you what happened and traces help you understand how requests flow across components. Together they provide the narrative behind a failure or slowdown.</p></div>
+                  <div class="topic"><strong>Metrics and alerts</strong><p>Metrics provide the recurring health signals the team can watch over time, while alerts ensure that important conditions are not discovered only by customers.</p></div>
+                </div>
+                <div class="callout"><strong>Operational goal</strong>Make it easy for the customer to answer three questions: is it working, what changed, and where should the team look first when it is not working?</div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">08</span>
+                  <h2>Deployment and Lifecycle</h2>
+                </div>
+                <p class="section-copy">Deployment is more than publishing code. The guide covers lifecycle-aware release practices so the app can be updated predictably and rolled back safely when needed.</p>
+                <div class="grid-2">
+                  <div class="topic"><strong>Infrastructure as code</strong><p>Use code to describe the infrastructure and settings so the environment is repeatable and easier to review. That keeps releases consistent across environments.</p></div>
+                  <div class="topic"><strong>Safe rollout</strong><p>Promote changes with enough control to validate behavior before broad exposure. The workshop frames rollout as a reliability concern, not just a DevOps step.</p></div>
+                  <div class="topic"><strong>Lifecycle awareness</strong><p>The runtime lifecycle and deployment lifecycle are connected. Release decisions should respect host warm-up, scale behavior, and any customer-specific operational windows.</p></div>
+                  <div class="topic"><strong>Versioning</strong><p>Track runtime and application versions deliberately so the team can explain what changed and why when troubleshooting or planning a future upgrade.</p></div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">09</span>
+                  <h2>Services Integration</h2>
+                </div>
+                <p class="section-copy">Services integration shows how Azure Functions fits into the rest of the platform. Azure Event Grid is the anchor scenario because it illustrates how eventing services and Functions work together naturally.</p>
+                <div class="grid-2">
+                  <div class="topic"><strong>Azure Event Grid</strong><p>Event Grid is a strong fit when the system must react to Azure events or custom events without polling. It helps decouple event producers from the code that handles the work.</p></div>
+                  <div class="topic"><strong>Integration design principles</strong><p>The workshop emphasizes event routing, loose coupling, retry awareness, and idempotent handlers so the solution remains safe under load and during failures.</p></div>
+                </div>
+                <div class="grid-2" style="margin-top:14px;">
+                  <div class="callout"><strong>Integration pattern</strong>Use event routing to decouple producers from consumers. Then make the handler idempotent and observable so retries and failures are safe to manage.</div>
+                  <div class="callout orange"><strong>Customer framing</strong>Explain how the service integration choice changes not just code, but the operational model and the shape of the whole application.</div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">10</span>
+                  <h2>Development Tools</h2>
+                </div>
+                <p class="section-copy">Development tools are part of how the team understands, validates, and maintains the function app. The guide keeps the tooling discussion practical instead of making it a separate product tour.</p>
+                <div class="grid-3">
+                  <div class="topic"><strong>Kudu and diagnostics</strong><p>Use the built-in management experience to inspect the app, understand its environment, and debug runtime or deployment behavior when needed.</p></div>
+                  <div class="topic"><strong>App settings and configuration</strong><p>Show how configuration values, app settings, and connection settings are managed so the app remains portable across environments.</p></div>
+                  <div class="topic"><strong>Automation and support</strong><p>Use automation tasks and management capabilities to reduce manual work and make the app easier to own after the workshop.</p></div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">11</span>
+                  <h2>Best Practices</h2>
+                </div>
+                <p class="section-copy">Best practices are the workshop’s steady-state guidance for producing reliable function apps. These principles are the default way the training wants teams to think about implementation and operations.</p>
+                <div class="grid-3">
+                  <div class="topic"><strong>Design</strong><p>Keep functions small, focused, and composable. Decompose the workload so each function owns one clear responsibility.</p></div>
+                  <div class="topic"><strong>Performance</strong><p>Think about latency, cold start, scaling, and the cost of extra work on the hot path. The plan choice and code shape both matter.</p></div>
+                  <div class="topic"><strong>Resilience</strong><p>Expect retries, handle failures explicitly, and ensure downstream problems do not create inconsistent state or duplicate processing.</p></div>
+                  <div class="topic"><strong>Cost efficiency</strong><p>Match the hosting model to the workload so the app is not paying for idle resources that the business does not need.</p></div>
+                </div>
+              </section>
+
+              <section class="card page-break">
+                <div class="section-head">
+                  <span class="badge">12</span>
+                  <h2>Advanced Topics</h2>
+                </div>
+                <p class="section-copy">The advanced section expands the conversation beyond the main workshop path. It helps the customer see what comes next once the core platform concepts are already clear.</p>
+                <div class="grid-2">
+                  <div class="topic"><strong>APIM and API front doors</strong><p>Use API management patterns when the function app needs a controlled, policy-driven entry point in front of the backend logic.</p></div>
+                  <div class="topic"><strong>Logic Apps and orchestration</strong><p>Explain when a workflow-centric service complements or absorbs orchestration responsibilities that might otherwise land in code.</p></div>
+                  <div class="topic"><strong>Azure Load Testing</strong><p>Use load testing to validate scale assumptions, latency behavior, and downstream dependencies before the customer relies on the app in production.</p></div>
+                  <div class="topic"><strong>HADR and multi-region thinking</strong><p>Discuss resilience, failover, and multi-region patterns where availability requirements push the solution beyond a single-region design.</p></div>
+                  <div class="topic"><strong>Version management and upgrades</strong><p>Track runtime versioning, platform changes, and upgrade readiness so the app can evolve without surprises.</p></div>
+                  <div class="topic"><strong>Remote debugging and custom containers</strong><p>Show how deeper diagnostics and containerized workloads can support advanced development and deployment needs.</p></div>
+                </div>
+                <div class="grid-2" style="margin-top:14px;">
+                  <div class="callout red"><strong>Reliability at scale</strong>Advanced topics are about preserving the same operating model when traffic, complexity, or availability demands increase.</div>
+                  <div class="callout purple"><strong>Future planning</strong>These scenarios help the customer understand the next step once the base workshop topics are already in place.</div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">13</span>
+                  <h2>Customer Discussion Guide</h2>
+                </div>
+                <p class="section-copy">Use these prompts when you want the workshop to move from general education into a customer-specific conversation. They help uncover the next action the customer should take after the session.</p>
+                <div class="timeline">
+                  <div class="step"><div class="num">1</div><div><strong>What is the first workload candidate?</strong><div>Ask which application, integration, or automation scenario is the strongest fit for a first function app.</div></div></div>
+                  <div class="step"><div class="num">2</div><div><strong>What plan choice best matches the constraints?</strong><div>Discuss latency, networking, runtime, scaling, and cost in the customer’s own terms.</div></div></div>
+                  <div class="step"><div class="num">3</div><div><strong>What does success look like after the workshop?</strong><div>Identify whether the next step is a prototype, a pilot, an architecture review, or a migration plan.</div></div></div>
+                  <div class="step"><div class="num">4</div><div><strong>How will the solution be supported?</strong><div>Clarify who owns deployment, observability, incident handling, and ongoing maintenance.</div></div></div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <span class="badge">14</span>
+                  <h2>Suggested Workshop Flow</h2>
+                </div>
+                <div class="grid-2">
+                  <div class="topic"><strong>Open with fundamentals</strong><p>Start with the event-driven model, triggers, and bindings so everyone shares the same vocabulary before diving into implementation choices.</p></div>
+                  <div class="topic"><strong>Move into the runtime</strong><p>Once the model is clear, explain cold start, warm behavior, and scale dynamics so the plan discussion has real context.</p></div>
+                  <div class="topic"><strong>Make the hosting decision</strong><p>Use the workload and constraints to choose Flex Consumption, Elastic Premium, App Service, or Azure Container Apps.</p></div>
+                  <div class="topic"><strong>Close with operations</strong><p>Finish with security, monitoring, deployment, and integration so the customer leaves with a production-oriented mental model.</p></div>
+                </div>
+              </section>
+            </section>
+          </main>
+        </body>
+        </html>
+          <div class="callout"><strong>Integration pattern</strong>Use event routing to decouple producers from consumers. Then make the handler idempotent and observable so retries and failures are safe to manage.</div>
+          <div class="callout orange"><strong>Operations pattern</strong>Automate releases, verify telemetry, and keep the runtime environment simple enough that support and operations can confidently own it.
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <span class="badge">7</span>
+          <h2>Language Context</h2>
+        </div>
+        <p class="section-copy">The workshop includes language-specific guidance so customers can connect the platform concepts to the tooling they already use. Each language lane follows the same platform principles, but the code shape and developer experience differ.</p>
+        <div class="grid-3">
+          <div class="topic"><strong>.NET</strong><p>Good fit for C# teams that want strong typing, mature tooling, and a familiar enterprise workflow.</p></div>
+          <div class="topic"><strong>Java</strong><p>Useful for Maven-based teams that want annotation-driven functions and JVM-oriented deployment patterns.</p></div>
+          <div class="topic"><strong>Python</strong><p>Strong for lightweight automation, event-driven tasks, and rapid iteration when the team values concise code.</p></div>
+          <div class="topic"><strong>JavaScript and TypeScript</strong><p>Well suited to Node.js teams that want fast development, with TypeScript adding structure for larger codebases.</p></div>
+          <div class="topic"><strong>PowerShell</strong><p>Helpful for Microsoft-oriented automation and operational scripting scenarios.</p></div>
+          <div class="topic"><strong>Go</strong><p>Appropriate for compact, high-performance services and smaller deployment footprints.</p></div>
+        </div>
+      </section>
+
+      <section class="card page-break">
+        <div class="section-head">
+          <span class="badge">8</span>
+          <h2>Customer Discussion Guide</h2>
+        </div>
+        <p class="section-copy">Use these prompts when you want the workshop to move from general education into a customer-specific conversation. They help uncover the next action the customer should take after the session.</p>
+        <div class="timeline">
+          <div class="step"><div class="num">1</div><div><strong>What is the first workload candidate?</strong><div>Ask which application, integration, or automation scenario is the strongest fit for a first function app.</div></div></div>
+          <div class="step"><div class="num">2</div><div><strong>What plan choice best matches the constraints?</strong><div>Discuss latency, networking, runtime, scaling, and cost in the customer’s own terms.</div></div></div>
+          <div class="step"><div class="num">3</div><div><strong>What language lane should the team start with?</strong><div>Pick the language that aligns with the existing team skills and deployment standards.</div></div></div>
+          <div class="step"><div class="num">4</div><div><strong>What does success look like after the workshop?</strong><div>Identify whether the next step is a prototype, a pilot, an architecture review, or a migration plan.</div></div></div>
+          <div class="step"><div class="num">5</div><div><strong>How will the solution be supported?</strong><div>Clarify who owns deployment, observability, incident handling, and ongoing maintenance.</div></div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <span class="badge">9</span>
+          <h2>Suggested Workshop Flow</h2>
+        </div>
+        <div class="grid-2">
+          <div class="topic">
+            <strong>Open with fundamentals</strong>
+            <p>Start with the event-driven model, triggers, and bindings so everyone shares the same vocabulary before diving into implementation choices.</p>
+          </div>
+          <div class="topic">
+            <strong>Move into the runtime</strong>
+            <p>Once the model is clear, explain cold start, warm behavior, and scale dynamics so the plan discussion has real context.</p>
+          </div>
+          <div class="topic">
+            <strong>Make the hosting decision</strong>
+            <p>Use the workload and constraints to choose Flex Consumption, Elastic Premium, App Service, or Azure Container Apps.</p>
+          </div>
+          <div class="topic">
+            <strong>Close with operations</strong>
+            <p>Finish with security, monitoring, deployment, and integration so the customer leaves with a production-oriented mental model.</p>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

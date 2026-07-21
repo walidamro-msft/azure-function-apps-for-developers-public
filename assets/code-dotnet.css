@@ -1,0 +1,83 @@
+/*
+  Language-specific code theme overrides for .NET/C# snippets.
+  Works with Prism token classes on pre.code[data-lang="csharp"].
+*/
+
+pre.code[class*="language-"] {
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+pre.code[class*="language-"] code[class*="language-"] {
+  font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+/* .NET/C# palette */
+pre.code.language-csharp .token.comment,
+pre.code.language-csharp .token.prolog,
+pre.code.language-csharp .token.doctype,
+pre.code.language-csharp .token.cdata {
+  color: #7f8ea3;
+}
+
+pre.code.language-csharp .token.keyword,
+pre.code.language-csharp .token.atrule {
+  color: #5ccfe6;
+  font-weight: 600;
+}
+
+pre.code.language-csharp .token.class-name,
+pre.code.language-csharp .token.namespace,
+pre.code.language-csharp .token.builtin,
+pre.code.language-csharp .token.return-type {
+  color: #ffd580;
+}
+
+pre.code.language-csharp .token.function,
+pre.code.language-csharp .token.method,
+pre.code.language-csharp .token.annotation,
+pre.code.language-csharp .token.attribute {
+  color: #bae67e;
+}
+
+pre.code.language-csharp .token.string,
+pre.code.language-csharp .token.char,
+pre.code.language-csharp .token.interpolation,
+pre.code.language-csharp .token.interpolation-string {
+  color: #c3e88d;
+}
+
+pre.code.language-csharp .token.number,
+pre.code.language-csharp .token.boolean,
+pre.code.language-csharp .token.constant {
+  color: #f78c6c;
+}
+
+pre.code.language-csharp .token.operator,
+pre.code.language-csharp .token.punctuation {
+  color: #89ddff;
+}
+
+pre.code.language-csharp .token.parameter,
+pre.code.language-csharp .token.variable,
+pre.code.language-csharp .token.property,
+pre.code.language-csharp .token.field {
+  color: #d6deeb;
+}
+
+/* Shell snippets used in lab steps */
+pre.code.language-bash .token.function,
+pre.code.language-bash .token.builtin,
+pre.code.language-bash .token.keyword {
+  color: #82aaff;
+}
+
+pre.code.language-bash .token.string {
+  color: #c3e88d;
+}
+
+pre.code.language-bash .token.comment {
+  color: #7f8ea3;
+}

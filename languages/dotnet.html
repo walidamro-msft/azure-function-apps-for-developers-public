@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>.NET (C#) &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Azure Functions with .NET and C# using the isolated worker model: getting started, HTTP and timer triggers, bindings, durable functions, and deployment." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="dotnet">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Languages</span><span class="sep">/</span><span>.NET (C#)</span>
+    </nav>
+
+    <header class="hero">
+      <h1>.NET (C#)</h1>
+      <p class="subtitle">Build Azure Functions in C# using the modern <strong>isolated worker</strong> model on .NET 8/9/10. Full control over the host, middleware, and dependency injection.</p>
+      <div class="badge-row"><span class="badge">Isolated worker</span><span class="badge">.NET 8 / 9 / 10</span><span class="badge">C#</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="getting-started" class="section-card reveal">
+          <h2>Getting Started</h2>
+          <p>Install the tooling, then scaffold a new project.</p>
+          <pre class="code"><span class="c"># Prerequisites: .NET SDK + Azure Functions Core Tools</span>
+func --version
+dotnet --version
+
+<span class="c"># Create an isolated-worker project and add an HTTP function</span>
+func init MyFunctionApp <span class="k">--worker-runtime</span> dotnet-isolated
+cd MyFunctionApp
+func new <span class="k">--name</span> HttpHello <span class="k">--template</span> <span class="s">"HTTP trigger"</span></pre>
+        </section>
+
+        <section id="demo-projects" class="section-card reveal">
+          <h2>Workshop Demo Projects</h2>
+          <p>Hands-on .NET 10 isolated worker labs are available as learner-first walkthroughs where developers create the code step by step and deploy directly from the IDE.</p>
+          <ul>
+            <li><a href="../demos/dotnet/index.html">Open .NET Demo Labs (HTML)</a></li>
+            <li><a href="../demos/dotnet/dotnet-lab01-http-product-api-vscode.html">Lab 01 (VS Code): HTTP Product API</a></li>
+            <li><a href="../demos/dotnet/dotnet-lab02-timer-daily-report-vscode.html">Lab 02 (VS Code): Timer Daily Report</a></li>
+            <li><a href="../demos/dotnet/dotnet-lab03-durable-order-fulfillment-vs2026.html">Lab 03 (VS 2026): Durable Order Fulfillment</a></li>
+            <li><a href="../demos/dotnet/dotnet-lab04-eventgrid-blob-processor-vs2026.html">Lab 04 (VS 2026): Event Grid Blob Processor</a></li>
+            <li><a href="../demos/dotnet/dotnet-lab05-remote-debugging-vs2026.html">Lab 05 (VS 2026): Remote Debugging</a></li>
+          </ul>
+          <p><strong>IDE split:</strong> Labs 01-02 use Visual Studio Code, Labs 03-05 use Visual Studio 2026.</p>
+        </section>
+
+        <section id="local-development" class="section-card reveal">
+          <h2>Develop Locally with Core Tools (C#)</h2>
+          <p>Use Azure Functions Core Tools v4 with the C# isolated worker model to build and test locally before deployment.</p>
+          <ol>
+            <li><strong>Install prerequisites:</strong> .NET SDK and Azure Functions Core Tools v4 (on Windows, use the 64-bit MSI installer).</li>
+            <li><strong>Create the app:</strong> run <code>func init</code> with <code>--worker-runtime dotnet-isolated</code>, then add a function using <code>func new</code>.</li>
+            <li><strong>Configure local settings:</strong> keep secrets in <code>local.settings.json</code> (especially <code>AzureWebJobsStorage</code> and any trigger/binding connection settings).</li>
+            <li><strong>Start local dependencies:</strong> if your app uses Storage bindings, start Azurite before the Functions host.</li>
+            <li><strong>Run the host:</strong> use <code>func start</code> from the project root and test endpoints shown in terminal output.</li>
+          </ol>
+          <pre class="code"><span class="c"># 1) Verify toolchain</span>
+func --version
+dotnet --version
+
+<span class="c"># 2) Create project + function (isolated worker)</span>
+func init MyLocalApp <span class="k">--worker-runtime</span> dotnet-isolated
+cd MyLocalApp
+func new <span class="k">--template</span> <span class="s">"HTTP Trigger"</span> <span class="k">--name</span> MyHttpTrigger
+
+<span class="c"># 3) Restore/build</span>
+dotnet restore
+dotnet build
+
+<span class="c"># 4) Run host</span>
+func start</pre>
+          <p>When the host starts, it prints a URL like <code>http://localhost:7071/api/MyHttpTrigger</code>. Trigger it with:</p>
+          <pre class="code"><span class="c"># GET</span>
+curl --get "http://localhost:7071/api/MyHttpTrigger?name=Azure%20Rocks"
+
+<span class="c"># POST</span>
+curl --request POST "http://localhost:7071/api/MyHttpTrigger" --data "{'name':'Azure Rocks'}"</pre>
+          <p>Tip: by default, HTTP auth is not enforced locally. Use <code>func start --enableAuth</code> when you need local authorization behavior.</p>
+          <p>For the full reference, see <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-run-local?tabs=windows%2Cisolated-process%2Cnode-v4%2Cpython-v2%2Chttp-trigger%2Ccontainer-apps&amp;pivots=programming-language-csharp">Develop Azure Functions locally by using Core Tools</a>.</p>
+
+          <section id="local-development-vscode">
+            <p><img src="../images/azure/visual-studio-code-logo.png" alt="Visual Studio Code logo" width="56" height="56" loading="lazy" /></p>
+            <h3>Develop Azure Functions with Visual Studio Code</h3>
+          <p>Visual Studio Code provides a fast workflow for creating, debugging, and publishing C# Azure Functions projects.</p>
+          <h3>Downloads and extensions</h3>
+          <ul>
+            <li><strong>Visual Studio Code download:</strong> <a href="https://code.visualstudio.com/download">code.visualstudio.com/download</a></li>
+            <li><strong>Azure Functions extension:</strong> <a href="https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azurefunctions">ms-azuretools.vscode-azurefunctions</a></li>
+            <li><strong>C# Dev Kit (recommended):</strong> <a href="https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csdevkit">ms-dotnettools.csdevkit</a></li>
+            <li><strong>C# extension (installed by Dev Kit):</strong> <a href="https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp">ms-dotnettools.csharp</a></li>
+            <li><strong>Optional Azure Tools extension pack:</strong> <a href="https://marketplace.visualstudio.com/items?itemName=ms-vscode.vscode-node-azure-pack">ms-vscode.vscode-node-azure-pack</a></li>
+          </ul>
+          <h3>Quick workflow</h3>
+          <ol>
+            <li>Install VS Code, then install the Azure Functions and C# extensions.</li>
+            <li>Run <code>Azure Functions: Create New Project...</code> from the command palette and choose C# (isolated).</li>
+            <li>Press <code>F5</code> to run and debug locally (Core Tools is prompted if missing).</li>
+            <li>Use <code>Azure Functions: Deploy to Function App</code> when ready to publish.</li>
+          </ol>
+          <p>Official guide: <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-develop-vs-code">Develop Azure Functions by using Visual Studio Code</a>.</p>
+          </section>
+
+          <section id="local-development-vs2026">
+            <p><img src="../images/azure/visual-studio-svgrepo-com.svg" alt="Visual Studio logo" width="56" height="56" loading="lazy" /></p>
+            <h3>Develop Azure Functions with Visual Studio 2026</h3>
+          <p>Visual Studio 2026 supports C# Functions development through built-in Azure tooling when the correct workload is installed.</p>
+          <h3>Downloads and required tooling</h3>
+          <ul>
+            <li><strong>Visual Studio 2026 download:</strong> <a href="https://visualstudio.microsoft.com/downloads/">visualstudio.microsoft.com/downloads</a></li>
+            <li><strong>Required workload:</strong> <strong>Azure development</strong> in Visual Studio Installer (this includes Azure Functions tools).</li>
+            <li><strong>Workload management guide:</strong> <a href="https://learn.microsoft.com/en-us/visualstudio/install/modify-visual-studio">Modify Visual Studio workloads and components</a></li>
+          </ul>
+          <h3>Quick workflow</h3>
+          <ol>
+            <li>Install Visual Studio 2026 and select the <strong>Azure development</strong> workload in the installer.</li>
+            <li>Create a project from the <strong>Azure Functions</strong> template.</li>
+            <li>Choose <strong>.NET isolated</strong> and an <strong>HTTP trigger</strong>; enable Azurite for local storage if prompted.</li>
+            <li>Press <code>F5</code> to run locally and debug breakpoints.</li>
+            <li>Use <strong>Publish</strong> to deploy to Azure Function App.</li>
+          </ol>
+          <p>Official guide: <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-develop-vs">Develop Azure Functions using Visual Studio</a>.</p>
+          </section>
+        </section>
+
+        <section id="supported-versions" class="section-card reveal">
+          <h2>Supported .NET Versions</h2>
+          <p>Current supported versions for Azure Functions by OS:</p>
+          <ul>
+            <li><strong>Windows:</strong> .NET 4.8 (isolated), .NET 8 LTS (isolated and in-process, EOL 11/10/2026), .NET 9 STS, .NET 10 LTS.</li>
+            <li><strong>Linux:</strong> .NET 8 LTS (isolated only, EOL 11/10/2026), .NET 9 STS, .NET 10 LTS.</li>
+          </ul>
+        </section>
+
+        <section id="http-trigger" class="section-card reveal">
+          <h2>HTTP Trigger</h2>
+          <pre class="code"><span class="k">using</span> Microsoft.Azure.Functions.Worker;
+<span class="k">using</span> Microsoft.Azure.Functions.Worker.Http;
+<span class="k">using</span> System.Net;
+
+<span class="k">public class</span> <span class="t">HttpHello</span>
+{
+    <span class="k">private readonly</span> <span class="t">ILogger</span> _logger;
+    <span class="k">public</span> HttpHello(<span class="t">ILoggerFactory</span> lf) => _logger = lf.CreateLogger&lt;HttpHello&gt;();
+
+    [<span class="t">Function</span>(<span class="s">"HttpHello"</span>)]
+    <span class="k">public</span> <span class="t">HttpResponseData</span> Run(
+        [<span class="t">HttpTrigger</span>(<span class="t">AuthorizationLevel</span>.Function, <span class="s">"get"</span>, <span class="s">"post"</span>)] <span class="t">HttpRequestData</span> req)
+    {
+        _logger.LogInformation(<span class="s">"Processing request."</span>);
+        <span class="k">var</span> res = req.CreateResponse(<span class="t">HttpStatusCode</span>.OK);
+        res.WriteString(<span class="s">"Hello from Azure Functions (.NET isolated)!"</span>);
+        <span class="k">return</span> res;
+    }
+}</pre>
+        </section>
+
+        <section id="timer-trigger" class="section-card reveal">
+          <h2>Timer Trigger</h2>
+          <pre class="code">[<span class="t">Function</span>(<span class="s">"TimerSample"</span>)]
+<span class="k">public void</span> Run([<span class="t">TimerTrigger</span>(<span class="s">"0 */5 * * * *"</span>)] <span class="t">TimerInfo</span> timer)
+{
+    _logger.LogInformation(<span class="s">$"Timer fired at: {DateTime.UtcNow}"</span>);
+}</pre>
+          <p>The CRON expression <code>0 */5 * * * *</code> runs every 5 minutes.</p>
+
+          <section id="timer-cron-builder" aria-label="Timer Trigger CRON builder">
+            <h3>Timer CRON Builder</h3>
+            <p>Use this visual scheduler to generate a TimerTrigger expression. It runs in-memory only, so refresh resets everything.</p>
+            <form id="timerCronForm" class="cron-builder" onsubmit="return false;">
+              <label for="cronScheduleType"><strong>Schedule type</strong></label>
+              <select id="cronScheduleType" name="cronScheduleType">
+                <option value="everyMinutes">Every X minutes</option>
+                <option value="everyHours">Every X hours</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+
+              <div id="cronFieldsEveryMinutes">
+                <label for="cronEveryMinutes"><strong>Every</strong> (minutes)</label>
+                <input id="cronEveryMinutes" name="cronEveryMinutes" type="number" min="1" max="59" step="1" value="5" />
+              </div>
+
+              <div id="cronFieldsEveryHours" hidden>
+                <label for="cronEveryHours"><strong>Every</strong> (hours)</label>
+                <input id="cronEveryHours" name="cronEveryHours" type="number" min="1" max="23" step="1" value="4" />
+                <label for="cronEveryHoursMinute"><strong>At minute</strong></label>
+                <input id="cronEveryHoursMinute" name="cronEveryHoursMinute" type="number" min="0" max="59" step="1" value="30" />
+              </div>
+
+              <div id="cronFieldsDaily" hidden>
+                <label for="cronDailyHour"><strong>Hour</strong> (0-23)</label>
+                <input id="cronDailyHour" name="cronDailyHour" type="number" min="0" max="23" step="1" value="9" />
+                <label for="cronDailyMinute"><strong>Minute</strong> (0-59)</label>
+                <input id="cronDailyMinute" name="cronDailyMinute" type="number" min="0" max="59" step="1" value="0" />
+              </div>
+
+              <div id="cronFieldsWeekly" hidden>
+                <label for="cronWeeklyDay"><strong>Day of week</strong></label>
+                <select id="cronWeeklyDay" name="cronWeeklyDay">
+                  <option value="0">Sunday</option>
+                  <option value="1">Monday</option>
+                  <option value="2">Tuesday</option>
+                  <option value="3">Wednesday</option>
+                  <option value="4">Thursday</option>
+                  <option value="5">Friday</option>
+                  <option value="6">Saturday</option>
+                </select>
+                <label for="cronWeeklyHour"><strong>Hour</strong> (0-23)</label>
+                <input id="cronWeeklyHour" name="cronWeeklyHour" type="number" min="0" max="23" step="1" value="9" />
+                <label for="cronWeeklyMinute"><strong>Minute</strong> (0-59)</label>
+                <input id="cronWeeklyMinute" name="cronWeeklyMinute" type="number" min="0" max="59" step="1" value="0" />
+              </div>
+
+              <div id="cronFieldsMonthly" hidden>
+                <label for="cronMonthlyDay"><strong>Day of month</strong> (1-31)</label>
+                <input id="cronMonthlyDay" name="cronMonthlyDay" type="number" min="1" max="31" step="1" value="1" />
+                <label for="cronMonthlyHour"><strong>Hour</strong> (0-23)</label>
+                <input id="cronMonthlyHour" name="cronMonthlyHour" type="number" min="0" max="23" step="1" value="9" />
+                <label for="cronMonthlyMinute"><strong>Minute</strong> (0-59)</label>
+                <input id="cronMonthlyMinute" name="cronMonthlyMinute" type="number" min="0" max="59" step="1" value="0" />
+              </div>
+            </form>
+            <p id="timerCronHint">Example: Every 4 hours at minute 30 becomes <code>0 30 */4 * * *</code>.</p>
+            <p><strong>Human-readable schedule:</strong> <span id="timerCronHuman">Every 5 minutes</span></p>
+
+            <p><strong>Generated expression:</strong></p>
+            <pre class="code" id="timerCronOutput">0 */5 * * * *</pre>
+            <p id="timerCronUsage">[TimerTrigger("0 */5 * * * *")]
+            </p>
+          </section>
+        </section>
+
+        <section id="bindings" class="section-card reveal">
+          <h2>Triggers &amp; Bindings</h2>
+          <ul>
+            <li>Use attribute-based bindings (e.g. <code>[QueueOutput]</code>, <code>[BlobInput]</code>) to read/write services declaratively.</li>
+            <li>Register services and clients in <code>Program.cs</code> via dependency injection.</li>
+            <li>Add middleware through <code>ConfigureFunctionsWorkerDefaults</code> for cross-cutting concerns.</li>
+          </ul>
+        </section>
+
+        <section id="service-connector-code" class="section-card reveal">
+          <h2>Use Service Connector in .NET Code</h2>
+          <p>
+            Service Connector writes connection details into Function App configuration. In .NET isolated apps,
+            read those values from environment variables and create SDK clients through dependency injection.
+          </p>
+
+          <h3>1) Read generated settings from environment variables</h3>
+          <pre class="code"><span class="k">using</span> System;
+
+<span class="k">string</span>? serviceBusNamespace = Environment.GetEnvironmentVariable(<span class="s">"AZURE_SERVICEBUS_FULLYQUALIFIEDNAMESPACE"</span>);
+<span class="k">string</span>? storageBlobEndpoint = Environment.GetEnvironmentVariable(<span class="s">"AZURE_STORAGEBLOB_RESOURCEENDPOINT"</span>);
+<span class="k">string</span>? keyVaultUri = Environment.GetEnvironmentVariable(<span class="s">"AZURE_KEYVAULT_RESOURCEENDPOINT"</span>);</pre>
+          <p>
+            The exact key names depend on the connection type you selected in Service Connector.
+            Always verify the generated names under Function App <strong>Environment variables</strong>.
+          </p>
+
+          <h3>2) Register identity-based SDK clients in <code>Program.cs</code></h3>
+          <pre class="code"><span class="k">using</span> Azure.Identity;
+<span class="k">using</span> Azure.Messaging.ServiceBus;
+<span class="k">using</span> Azure.Storage.Blobs;
+<span class="k">using</span> Microsoft.Extensions.DependencyInjection;
+<span class="k">using</span> Microsoft.Extensions.Hosting;
+
+<span class="k">var</span> host = <span class="k">new</span> HostBuilder()
+    .ConfigureFunctionsWorkerDefaults()
+    .ConfigureServices(services =&gt;
+    {
+        <span class="k">var</span> credential = <span class="k">new</span> DefaultAzureCredential();
+
+        <span class="k">var</span> sbNamespace = Environment.GetEnvironmentVariable(<span class="s">"AZURE_SERVICEBUS_FULLYQUALIFIEDNAMESPACE"</span>)!;
+        services.AddSingleton(<span class="k">new</span> ServiceBusClient(sbNamespace, credential));
+
+        <span class="k">var</span> blobEndpoint = Environment.GetEnvironmentVariable(<span class="s">"AZURE_STORAGEBLOB_RESOURCEENDPOINT"</span>)!;
+        services.AddSingleton(<span class="k">new</span> BlobServiceClient(<span class="k">new</span> Uri(blobEndpoint), credential));
+    })
+    .Build();
+
+host.Run();</pre>
+
+          <h3>3) Consume clients in your function class</h3>
+          <pre class="code"><span class="k">using</span> Microsoft.Azure.Functions.Worker;
+<span class="k">using</span> Microsoft.Azure.Functions.Worker.Http;
+<span class="k">using</span> Azure.Messaging.ServiceBus;
+<span class="k">using</span> System.Net;
+
+<span class="k">public class</span> <span class="t">SendMessageFunction</span>
+{
+    <span class="k">private readonly</span> <span class="t">ServiceBusClient</span> _client;
+    <span class="k">public</span> SendMessageFunction(<span class="t">ServiceBusClient</span> client) =&gt; _client = client;
+
+    [<span class="t">Function</span>(<span class="s">"SendMessage"</span>)]
+    <span class="k">public async</span> <span class="t">Task</span>&lt;<span class="t">HttpResponseData</span>&gt; Run(
+        [<span class="t">HttpTrigger</span>(AuthorizationLevel.Function, <span class="s">"post"</span>)] <span class="t">HttpRequestData</span> req)
+    {
+        <span class="k">var</span> sender = _client.CreateSender(<span class="s">"orders"</span>);
+        <span class="k">await</span> sender.SendMessageAsync(<span class="k">new</span> ServiceBusMessage(<span class="s">"order-created"</span>));
+
+        <span class="k">var</span> response = req.CreateResponse(HttpStatusCode.Accepted);
+        <span class="k">await</span> response.WriteStringAsync(<span class="s">"Message sent."</span>);
+        <span class="k">return</span> response;
+    }
+}</pre>
+
+          <p>
+            <strong>Recommendation:</strong> prefer identity-based connections (managed identity + <code>DefaultAzureCredential</code>)
+            instead of connection strings whenever the target SDK supports Microsoft Entra authentication.
+          </p>
+        </section>
+
+        <section id="durable" class="section-card reveal">
+          <h2>Durable Functions</h2>
+          <p>Durable Functions adds <strong>stateful orchestration</strong> to Azure Functions. For new C# apps, use the <strong>isolated worker</strong> model and Durable Functions extension for Functions v4.</p>
+          <ul>
+            <li><strong>Recommended model:</strong> .NET isolated with <code>TaskOrchestrationContext</code> and <code>DurableTaskClient</code>.</li>
+            <li><strong>Core building blocks:</strong> orchestrators (workflow), activities (work), entities (state), and clients (start/manage instances).</li>
+            <li><strong>Determinism rule:</strong> orchestrators must use deterministic APIs (<code>context.CurrentDateTimeUtc</code>, <code>context.NewGuid()</code>, durable timers/events).</li>
+          </ul>
+
+          <h3>Starter Pattern (Isolated Worker)</h3>
+          <p>This is the current HTTP starter pattern for isolated worker that returns management URLs for polling and control.</p>
+          <pre class="code"><span class="k">using</span> Microsoft.Azure.Functions.Worker;
+<span class="k">using</span> Microsoft.Azure.Functions.Worker.Http;
+<span class="k">using</span> Microsoft.DurableTask;
+<span class="k">using</span> Microsoft.Azure.Functions.Worker.Extensions.DurableTask;
+
+<span class="k">public static class</span> <span class="t">OrderWorkflow</span>
+{
+    [<span class="t">Function</span>(<span class="s">"OrderOrchestrator"</span>)]
+    <span class="k">public static async</span> Task&lt;string&gt; OrderOrchestrator(
+        [<span class="t">OrchestrationTrigger</span>] TaskOrchestrationContext context)
+    {
+        <span class="k">var</span> orderId = context.GetInput&lt;string&gt;();
+        <span class="k">await</span> context.CallActivityAsync(<span class="s">"ValidateOrder"</span>, orderId);
+        <span class="k">await</span> context.CallActivityAsync(<span class="s">"ReserveInventory"</span>, orderId);
+        <span class="k">await</span> context.CallActivityAsync(<span class="s">"ChargePayment"</span>, orderId);
+        <span class="k">return</span> <span class="s">"Completed"</span>;
+    }
+
+    [<span class="t">Function</span>(<span class="s">"OrderOrchestrator_HttpStart"</span>)]
+    <span class="k">public static async</span> Task&lt;HttpResponseData&gt; Start(
+        [<span class="t">HttpTrigger</span>(AuthorizationLevel.Function, <span class="s">"post"</span>)] HttpRequestData req,
+        [<span class="t">DurableClient</span>] DurableTaskClient client)
+    {
+        <span class="k">var</span> instanceId = <span class="k">await</span> client.ScheduleNewOrchestrationInstanceAsync(
+            <span class="k">nameof</span>(OrderOrchestrator));
+
+        <span class="k">return</span> client.CreateCheckStatusResponse(req, instanceId);
+    }
+}</pre>
+          <p>See <a href="https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-isolated-create-first-csharp">Quickstart: Create a C# Durable Functions app</a> and <a href="https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-http-features">HTTP Features in Durable Functions</a>.</p>
+
+          <section id="durable-patterns">
+            <h3>Patterns</h3>
+            <p>These six patterns from your slides are still the canonical Durable Functions patterns. The examples below are aligned to modern Functions v4 + isolated-worker APIs.</p>
+
+            <section id="pattern-chaining">
+              <h4>Pattern #1: Function Chaining</h4>
+              <p><strong>When to use:</strong> Step-by-step workflows where each step depends on the previous result.</p>
+              <p><strong>Use cases:</strong> Order processing, approval pipelines, onboarding workflows.</p>
+              <div class="diagram-wrap">
+                <pre class="mermaid">flowchart LR
+  F1["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Validate Function"] --&gt; F2["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Enrich Function"]
+  F2 --&gt; F3["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Persist Function"]
+  F3 --&gt; F4["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Notify Function"]</pre>
+              </div>
+              <pre class="code">[Function(nameof(ChainingOrchestrator))]
+public static async Task RunChain([OrchestrationTrigger] TaskOrchestrationContext context)
+{
+    await context.CallActivityAsync(nameof(F1_Validate));
+    await context.CallActivityAsync(nameof(F2_Enrich));
+    await context.CallActivityAsync(nameof(F3_Persist));
+    await context.CallActivityAsync(nameof(F4_Notify));
+}</pre>
+            </section>
+
+            <section id="pattern-fanout">
+              <h4>Pattern #2: Fan-out/Fan-in</h4>
+              <p><strong>When to use:</strong> A large collection can be processed independently in parallel, then aggregated.</p>
+              <p><strong>Use cases:</strong> Batch image resizing, invoice generation, document enrichment.</p>
+              <div class="diagram-wrap">
+                <pre class="mermaid">flowchart LR
+  S["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Start Function"] --&gt; P1["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Process A Function"]
+  S --&gt; P2["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Process B Function"]
+  S --&gt; P3["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Process C Function"]
+  P1 --&gt; J["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Aggregate Function"]
+  P2 --&gt; J
+  P3 --&gt; J</pre>
+              </div>
+              <pre class="code">[Function(nameof(FanOutOrchestrator))]
+public static async Task&lt;int&gt; FanOut([OrchestrationTrigger] TaskOrchestrationContext context)
+{
+    int[] inputs = context.GetInput&lt;int[]&gt;() ?? Array.Empty&lt;int&gt;();
+
+    var tasks = inputs
+        .Select(i =&gt; context.CallActivityAsync&lt;int&gt;(nameof(ProcessItem), i))
+        .ToArray();
+
+    int[] results = await Task.WhenAll(tasks);
+    return results.Sum();
+}</pre>
+            </section>
+
+            <section id="pattern-async-http">
+              <h4>Pattern #3: Async HTTP APIs</h4>
+              <p><strong>When to use:</strong> The caller should get an immediate response while work continues asynchronously.</p>
+              <p><strong>Use cases:</strong> Report generation, media transcoding, long-running data exports.</p>
+              <div class="diagram-wrap">
+                <pre class="mermaid">sequenceDiagram
+  participant C as Client
+  participant H as HTTP Starter
+  participant O as Orchestrator
+  C-&gt;&gt;H: POST /start
+  H--&gt;&gt;C: 202 + statusQueryGetUri
+  H-&gt;&gt;O: Schedule orchestration
+  loop Poll status
+    C-&gt;&gt;H: GET statusQueryGetUri
+    H--&gt;&gt;C: Running/Completed
+  end</pre>
+              </div>
+              <p>Use <code>CreateCheckStatusResponse</code> so clients can poll the built-in status endpoints safely.</p>
+            </section>
+
+            <section id="pattern-monitor">
+              <h4>Pattern #4: Monitor</h4>
+              <p><strong>When to use:</strong> Poll until a condition is met or timeout is reached, without blocking compute.</p>
+              <p><strong>Use cases:</strong> SLA monitoring, external job completion checks, stock/price watchers.</p>
+              <div class="diagram-wrap">
+                <pre class="mermaid">flowchart LR
+  A["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Check Function"] -- No --&gt; T[Durable timer]
+  T --&gt; A
+  A -- Yes --&gt; B["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Action Function"]</pre>
+              </div>
+              <pre class="code">[Function(nameof(MonitorOrchestrator))]
+public static async Task Monitor([OrchestrationTrigger] TaskOrchestrationContext context)
+{
+    DateTime deadline = context.CurrentDateTimeUtc.AddHours(2);
+
+    while (context.CurrentDateTimeUtc &lt; deadline)
+    {
+        bool isReady = await context.CallActivityAsync&lt;bool&gt;(nameof(CheckStatus));
+        if (isReady)
+        {
+            await context.CallActivityAsync(nameof(SendAlert));
+            return;
+        }
+
+        await context.CreateTimer(context.CurrentDateTimeUtc.AddMinutes(5), CancellationToken.None);
+    }
+}</pre>
+            </section>
+
+            <section id="pattern-human">
+              <h4>Pattern #5: Human Interaction</h4>
+              <p><strong>When to use:</strong> A workflow pauses for user approval or business decision.</p>
+              <p><strong>Use cases:</strong> Expense approvals, access requests, compliance sign-off.</p>
+              <div class="diagram-wrap">
+                <pre class="mermaid">flowchart LR
+  R["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; RequestApproval Function"] --&gt; W[Wait for ApprovalEvent]
+  W -- Approved --&gt; P["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; ProcessApproval Function"]
+  W -- Timeout --&gt; E["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Escalate Function"]</pre>
+              </div>
+              <pre class="code">[Function(nameof(ApprovalOrchestrator))]
+public static async Task&lt;string&gt; Approval([OrchestrationTrigger] TaskOrchestrationContext context)
+{
+    await context.CallActivityAsync(nameof(RequestApproval));
+
+    using var cts = new CancellationTokenSource();
+    DateTime due = context.CurrentDateTimeUtc.AddHours(24);
+    Task&lt;bool&gt; approvalTask = context.WaitForExternalEvent&lt;bool&gt;("ApprovalEvent");
+    Task timeoutTask = context.CreateTimer(due, cts.Token);
+
+    Task winner = await Task.WhenAny(approvalTask, timeoutTask);
+    if (winner == approvalTask)
+    {
+        cts.Cancel();
+      bool accepted = await approvalTask;
+        if (accepted)
+        {
+            await context.CallActivityAsync(nameof(ProcessApproval));
+            return "Approved";
+        }
+    }
+
+    await context.CallActivityAsync(nameof(EscalateApproval));
+    return "Escalated";
+}</pre>
+            </section>
+
+            <section id="pattern-aggregator">
+              <h4>Pattern #6: Aggregator (Durable Entities)</h4>
+              <p><strong>When to use:</strong> You need small, durable state that is updated by many producers over time.</p>
+              <p><strong>Use cases:</strong> Counters, rate limit state, cart/session summaries, IoT metric rollups.</p>
+              <div class="diagram-wrap">
+                <pre class="mermaid">flowchart LR
+  E1["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Ingest Function A"] --&gt; C[(Counter Entity)]
+  E2["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Ingest Function B"] --&gt; C
+  E3["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Ingest Function C"] --&gt; C
+  C --&gt; Q["&lt;img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' /&gt; Query Function"]</pre>
+              </div>
+              <pre class="code">public class CounterEntity : TaskEntity&lt;int&gt;
+{
+    public void Add(int amount) =&gt; State += amount;
+    public int Get() =&gt; State;
+
+    [Function(nameof(CounterEntity))]
+    public Task RunAsync([EntityTrigger] TaskEntityDispatcher dispatcher) =&gt;
+        dispatcher.DispatchAsync(this);
+}
+
+[Function(nameof(UpdateCounter))]
+public static Task UpdateCounter(
+    [QueueTrigger("events")] int delta,
+    [DurableClient] DurableTaskClient client)
+{
+    var entityId = new EntityInstanceId(nameof(CounterEntity), "global");
+    return client.Entities.SignalEntityAsync(entityId, nameof(CounterEntity.Add), delta);
+}</pre>
+            </section>
+          </section>
+
+          <p>More architecture background: <a href="../topics/architecture.html#durable">Architecture &rarr; Durable Workflows</a>.</p>
+        </section>
+
+        <section id="deploy" class="section-card reveal">
+          <h2>Deployment</h2>
+          <pre class="code"><span class="c"># Publish to an existing Function App</span>
+func azure functionapp publish &lt;APP_NAME&gt;</pre>
+          <p>For pipelines and IaC, see <a href="../topics/deployment.html">Deployment</a>.</p>
+        </section>
+
+        <section id="best" class="section-card reveal">
+          <h2>Language Best Practices</h2>
+          <ul>
+            <li>Prefer the isolated worker model for new apps &mdash; it decouples your runtime from the host.</li>
+            <li>Reuse <code>HttpClient</code>/SDK clients via DI singletons.</li>
+            <li>Use <code>async</code>/<code>await</code> end to end; return <code>Task</code>-based handlers.</li>
+            <li>Apply the shared <a href="../topics/best-practices.html">Best Practices</a>.</li>
+          </ul>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="../topics/best-practices.html"><small>Previous</small><strong>&larr; Best Practices</strong></a>
+          <a class="next" href="java.html"><small>Next language</small><strong>Java &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#getting-started">Getting Started</a>
+        <a href="#demo-projects">Workshop Demo Projects</a>
+        <a href="#local-development">Develop Locally with Core Tools</a>
+        <a href="#local-development-vscode">&nbsp;&nbsp;Develop with Visual Studio Code</a>
+        <a href="#local-development-vs2026">&nbsp;&nbsp;Develop with Visual Studio 2026</a>
+        <a href="#supported-versions">Supported .NET Versions</a>
+        <a href="#http-trigger">HTTP Trigger</a>
+        <a href="#timer-trigger">Timer Trigger</a>
+        <a href="#bindings">Triggers &amp; Bindings</a>
+        <a href="#service-connector-code">Service Connector in Code</a>
+        <a href="#durable">Durable Functions</a>
+        <a href="#durable-patterns">&nbsp;&nbsp;Patterns</a>
+        <a href="#pattern-chaining">&nbsp;&nbsp;&nbsp;&nbsp;Function Chaining</a>
+        <a href="#pattern-fanout">&nbsp;&nbsp;&nbsp;&nbsp;Fan-out/Fan-in</a>
+        <a href="#pattern-async-http">&nbsp;&nbsp;&nbsp;&nbsp;Async HTTP APIs</a>
+        <a href="#pattern-monitor">&nbsp;&nbsp;&nbsp;&nbsp;Monitor</a>
+        <a href="#pattern-human">&nbsp;&nbsp;&nbsp;&nbsp;Human Interaction</a>
+        <a href="#pattern-aggregator">&nbsp;&nbsp;&nbsp;&nbsp;Aggregator</a>
+        <a href="#deploy">Deployment</a>
+        <a href="#best">Best Practices</a>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var form = document.getElementById("timerCronForm");
+      if (!form) return;
+
+      var scheduleTypeEl = document.getElementById("cronScheduleType");
+      var everyMinutesEl = document.getElementById("cronEveryMinutes");
+      var everyHoursEl = document.getElementById("cronEveryHours");
+      var everyHoursMinuteEl = document.getElementById("cronEveryHoursMinute");
+      var dailyHourEl = document.getElementById("cronDailyHour");
+      var dailyMinuteEl = document.getElementById("cronDailyMinute");
+      var weeklyDayEl = document.getElementById("cronWeeklyDay");
+      var weeklyHourEl = document.getElementById("cronWeeklyHour");
+      var weeklyMinuteEl = document.getElementById("cronWeeklyMinute");
+      var monthlyDayEl = document.getElementById("cronMonthlyDay");
+      var monthlyHourEl = document.getElementById("cronMonthlyHour");
+      var monthlyMinuteEl = document.getElementById("cronMonthlyMinute");
+
+      var fieldsEveryMinutes = document.getElementById("cronFieldsEveryMinutes");
+      var fieldsEveryHours = document.getElementById("cronFieldsEveryHours");
+      var fieldsDaily = document.getElementById("cronFieldsDaily");
+      var fieldsWeekly = document.getElementById("cronFieldsWeekly");
+      var fieldsMonthly = document.getElementById("cronFieldsMonthly");
+
+      var hintEl = document.getElementById("timerCronHint");
+      var humanEl = document.getElementById("timerCronHuman");
+      var outputEl = document.getElementById("timerCronOutput");
+      var usageEl = document.getElementById("timerCronUsage");
+
+      function clamp(value, min, max, fallback) {
+        var n = Number.parseInt(value, 10);
+        if (Number.isNaN(n)) return fallback;
+        return Math.min(max, Math.max(min, n));
+      }
+
+      function showFields(activeType) {
+        fieldsEveryMinutes.hidden = activeType !== "everyMinutes";
+        fieldsEveryHours.hidden = activeType !== "everyHours";
+        fieldsDaily.hidden = activeType !== "daily";
+        fieldsWeekly.hidden = activeType !== "weekly";
+        fieldsMonthly.hidden = activeType !== "monthly";
+      }
+
+      function formatTime(hour, minute) {
+        return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+      }
+
+      function renderCron() {
+        var scheduleType = scheduleTypeEl.value;
+        var expression;
+        var description;
+
+        showFields(scheduleType);
+
+        if (scheduleType === "everyMinutes") {
+          var everyMinutes = clamp(everyMinutesEl.value, 1, 59, 5);
+          expression = "0 */" + everyMinutes + " * * * *";
+          description = "Every " + everyMinutes + " minute(s)";
+          everyMinutesEl.value = String(everyMinutes);
+          hintEl.textContent = "Best for frequent polling and lightweight recurring jobs.";
+        } else if (scheduleType === "everyHours") {
+          var everyHours = clamp(everyHoursEl.value, 1, 23, 4);
+          var atMinute = clamp(everyHoursMinuteEl.value, 0, 59, 30);
+          expression = "0 " + atMinute + " */" + everyHours + " * * *";
+          description = "Every " + everyHours + " hour(s) at minute " + atMinute;
+          everyHoursEl.value = String(everyHours);
+          everyHoursMinuteEl.value = String(atMinute);
+          hintEl.textContent = "Example: 4 hours and minute 30 means 00:30, 04:30, 08:30, ...";
+        } else if (scheduleType === "daily") {
+          var dailyHour = clamp(dailyHourEl.value, 0, 23, 9);
+          var dailyMinute = clamp(dailyMinuteEl.value, 0, 59, 0);
+          expression = "0 " + dailyMinute + " " + dailyHour + " * * *";
+          description = "Every day at " + formatTime(dailyHour, dailyMinute);
+          dailyHourEl.value = String(dailyHour);
+          dailyMinuteEl.value = String(dailyMinute);
+          hintEl.textContent = "Runs once per day at your selected local host time.";
+        } else if (scheduleType === "weekly") {
+          var weeklyDay = clamp(weeklyDayEl.value, 0, 6, 1);
+          var weeklyHour = clamp(weeklyHourEl.value, 0, 23, 9);
+          var weeklyMinute = clamp(weeklyMinuteEl.value, 0, 59, 0);
+          var dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+          expression = "0 " + weeklyMinute + " " + weeklyHour + " * * " + weeklyDay;
+          description = "Every " + dayNames[weeklyDay] + " at " + formatTime(weeklyHour, weeklyMinute);
+          weeklyDayEl.value = String(weeklyDay);
+          weeklyHourEl.value = String(weeklyHour);
+          weeklyMinuteEl.value = String(weeklyMinute);
+          hintEl.textContent = "Day of week uses 0-6 where 0 is Sunday.";
+        } else {
+          var monthlyDay = clamp(monthlyDayEl.value, 1, 31, 1);
+          var monthlyHour = clamp(monthlyHourEl.value, 0, 23, 9);
+          var monthlyMinute = clamp(monthlyMinuteEl.value, 0, 59, 0);
+          expression = "0 " + monthlyMinute + " " + monthlyHour + " " + monthlyDay + " * *";
+          description = "On day " + monthlyDay + " of each month at " + formatTime(monthlyHour, monthlyMinute);
+          monthlyDayEl.value = String(monthlyDay);
+          monthlyHourEl.value = String(monthlyHour);
+          monthlyMinuteEl.value = String(monthlyMinute);
+          hintEl.textContent = "If a month has fewer days than selected, that month is skipped.";
+        }
+
+        humanEl.textContent = description;
+        outputEl.textContent = expression;
+        usageEl.textContent = "[TimerTrigger(\"" + expression + "\")]";
+      }
+
+      scheduleTypeEl.addEventListener("change", renderCron);
+      everyMinutesEl.addEventListener("input", renderCron);
+      everyHoursEl.addEventListener("input", renderCron);
+      everyHoursMinuteEl.addEventListener("input", renderCron);
+      dailyHourEl.addEventListener("input", renderCron);
+      dailyMinuteEl.addEventListener("input", renderCron);
+      weeklyDayEl.addEventListener("change", renderCron);
+      weeklyHourEl.addEventListener("input", renderCron);
+      weeklyMinuteEl.addEventListener("input", renderCron);
+      monthlyDayEl.addEventListener("input", renderCron);
+      monthlyHourEl.addEventListener("input", renderCron);
+      monthlyMinuteEl.addEventListener("input", renderCron);
+      renderCron();
+    })();
+  </script>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Python &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Azure Functions with Python: getting started, VS Code workflow, triggers, bindings, and deployment." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="python">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Languages</span><span class="sep">/</span><span>Python</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Python</h1>
+      <p class="subtitle">Build Azure Functions in Python with the decorator-based v2 programming model on Python 3.11+.</p>
+      <div class="badge-row"><span class="badge">VS Code</span><span class="badge">Python v2 model</span><span class="badge">Language Path</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="getting-started" class="section-card reveal">
+          <h2>Getting Started</h2>
+          <p>Install tooling, scaffold a function app, and validate local execution before deployment.</p>
+          <pre class="code">python --version
+func --version
+
+func init MyFunctionApp --worker-runtime python
+cd MyFunctionApp
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt</pre>
+        </section>
+
+        <section id="demo-projects" class="section-card reveal">
+          <h2>Workshop Demo Projects</h2>
+          <p>Hands-on labs for Python are provided as step-by-step walkthroughs and use <strong>Visual Studio Code only</strong>.</p>
+          <ul>
+            <li><a href="../demos/python/index.html">Open Python Demo Labs (HTML)</a></li>
+            <li><a href="../demos/python/python-lab01-http-product-api-vscode.html">Lab 01 (VS Code): HTTP Product API</a></li>
+            <li><a href="../demos/python/python-lab02-timer-daily-report-vscode.html">Lab 02 (VS Code): Timer Daily Report</a></li>
+            <li><a href="../demos/python/python-lab03-durable-order-fulfillment-vscode.html">Lab 03 (VS Code): Durable Order Fulfillment</a></li>
+            <li><a href="../demos/python/python-lab04-eventgrid-blob-processor-vscode.html">Lab 04 (VS Code): Event Grid Blob Processor</a></li>
+          </ul>
+          <p><strong>IDE policy:</strong> all labs for this language use Visual Studio Code only.</p>
+        </section>
+
+        <section id="local-development" class="section-card reveal">
+          <h2>Develop Azure Functions with Visual Studio Code</h2>
+          <ol>
+            <li>Install VS Code and the Azure Functions extension.</li>
+            <li>Run <code>Azure Functions: Create New Project...</code> from the command palette.</li>
+            <li>Press <code>F5</code> to run and debug locally.</li>
+            <li>Use <code>Deploy to Function App</code> from the Azure extension to publish.</li>
+          </ol>
+          <p>Official guide: <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-develop-vs-code">Develop Azure Functions by using Visual Studio Code</a>.</p>
+        </section>
+
+        <section id="bindings" class="section-card reveal">
+          <h2>Triggers &amp; Bindings</h2>
+          <ul>
+            <li>Use triggers for event sources and bindings for Azure service integration.</li>
+            <li>Keep connection values in local settings and Function App configuration.</li>
+            <li>Design handlers to be idempotent for safe retries.</li>
+          </ul>
+        </section>
+
+        <section id="deploy" class="section-card reveal">
+          <h2>Deployment</h2>
+          <pre class="code">func azure functionapp publish &lt;APP_NAME&gt;</pre>
+          <p>For pipelines and IaC, see <a href="../topics/deployment.html">Deployment</a>.</p>
+        </section>
+
+        <section id="best" class="section-card reveal">
+          <h2>Language Best Practices</h2>
+          <ul>
+            <li>Reuse clients and expensive resources across invocations where supported.</li>
+            <li>Keep dependencies lean for better cold-start performance.</li>
+            <li>Apply the shared <a href="../topics/best-practices.html">Best Practices</a>.</li>
+          </ul>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="java.html"><small>Previous language</small><strong>&larr; Java</strong></a>
+          <a class="next" href="javascript.html"><small>Next language</small><strong>JavaScript &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#getting-started">Getting Started</a>
+        <a href="#demo-projects">Workshop Demo Projects</a>
+        <a href="#local-development">Develop with Visual Studio Code</a>
+        <a href="#bindings">Triggers &amp; Bindings</a>
+        <a href="#deploy">Deployment</a>
+        <a href="#best">Best Practices</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

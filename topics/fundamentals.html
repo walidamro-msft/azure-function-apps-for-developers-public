@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Function Apps Fundamentals &middot; Workshop</title>
+  <meta name="description" content="Shared Azure Functions concepts: triggers, bindings, hosting models, scaling, monitoring, security, and the event-driven execution model." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="fundamentals">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Fundamentals</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Azure Functions Fundamentals</h1>
+      <p class="subtitle">
+        The shared mental model every developer needs before picking a language. These concepts are
+        defined once here and reused by every language swim lane.
+      </p>
+      <div class="badge-row">
+        <span class="badge">Language-agnostic</span>
+        <span class="badge">Start here</span>
+        <span class="badge">~15 min</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>What Is Azure Functions?</h2>
+          <blockquote style="margin:6px 0 0; padding:16px 20px; border-left:4px solid var(--state-success); border-radius:var(--radius-md); background:var(--state-success-soft); color:var(--text-primary); font-style:italic; line-height:1.6;">
+            &ldquo;A serverless compute service offered by Microsoft&rsquo;s Azure cloud platform. It allows
+            developers to <strong>run small pieces of code</strong> (referred to as &ldquo;functions&rdquo;) in
+            response to events without the need to manage the underlying infrastructure. This enables rapid
+            development, deployment, and scaling of applications <strong>in a cost-effective manner</strong>.&rdquo;
+            <footer style="margin-top:10px; font-style:normal; font-weight:600; color:var(--text-secondary);">&mdash; Azure Functions</footer>
+          </blockquote>
+        </section>
+
+        <section id="serverless" class="section-card reveal">
+          <h2>Serverless Computing</h2>
+          <p>
+            A cloud-computing model that reduces the complexity of deploying code into production. The term
+            &ldquo;serverless&rdquo; can be a bit misleading &mdash; there are still servers involved &mdash; but the
+            key aspect is that developers don&rsquo;t have to worry about server infrastructure. Azure
+            automatically handles the server infrastructure management tasks.
+          </p>
+          <div class="cheat" style="margin-top:12px;">
+            <div class="cheat-item">
+              <h3>Server Abstraction</h3>
+              <p>No servers to provision, patch, or manage &mdash; Azure runs and maintains the infrastructure for you.</p>
+            </div>
+            <div class="cheat-item">
+              <h3>Event-Driven Scale</h3>
+              <p>Functions scale out automatically in response to demand and scale back to zero when idle.</p>
+            </div>
+            <div class="cheat-item">
+              <h3>Micro-Billing</h3>
+              <p>Pay only for the compute you actually consume, billed at fine-grained execution granularity.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="hosting-continuum" class="section-card reveal">
+          <h2>Application Hosting Continuum</h2>
+          <p>
+            Azure offers a spectrum of hosting models. Moving left to right trades <strong>control</strong> of the
+            execution environment for <strong>agility</strong> in development and deployment. Azure Functions sits at
+            the serverless (FaaS) end of this continuum.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Application hosting continuum comparison">
+              <thead>
+                <tr>
+                  <th>Aspect</th>
+                  <th>IaaS<br /><small>Infrastructure</small></th>
+                  <th>CaaS<br /><small>Container</small></th>
+                  <th>PaaS<br /><small>Application</small></th>
+                  <th>FaaS<br /><small>Serverless</small></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Azure services</td>
+                  <td>Virtual Machines</td>
+                  <td>AKS, ACA, ACI, OpenShift</td>
+                  <td>App Service, Logic Apps</td>
+                  <td>Azure Functions</td>
+                </tr>
+                <tr>
+                  <td>Challenges</td>
+                  <td>Patching, management, deployment</td>
+                  <td>Container &amp; pod management</td>
+                  <td>Execution environment limits</td>
+                  <td>Cold start, long-running work</td>
+                </tr>
+                <tr>
+                  <td>What you get</td>
+                  <td>Curated VM hosting</td>
+                  <td>Curated orchestration</td>
+                  <td>Curated execution environment</td>
+                  <td>Scale to &lsquo;zero&rsquo;</td>
+                </tr>
+                <tr>
+                  <td>Control vs. agility</td>
+                  <td><span class="chip chip-cold">Most control</span></td>
+                  <td>&larr;</td>
+                  <td>&rarr;</td>
+                  <td><span class="chip chip-success">Most agile</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;"><em>IT/Infra-focused value on the left; Dev / Low-Code / App-Admin-focused value on the right.</em></p>
+        </section>
+
+        <section id="core-concepts" class="section-card reveal">
+          <h2>Core Concepts</h2>
+          <p>Azure Functions is an event-driven, serverless compute service. A handful of concepts unlock everything else:</p>
+          <ul>
+            <li><strong>Triggers</strong> &mdash; what causes a function to run (HTTP, timer, queue, Service Bus, Event Hub, Blob, Event Grid).</li>
+            <li><strong>Bindings</strong> &mdash; declarative input/output connections to other services, so you write less plumbing code.</li>
+            <li><strong>Hosting plans</strong> &mdash; Consumption, Flex Consumption, Premium, Dedicated (App Service), and Container Apps.</li>
+            <li><strong>Scaling</strong> &mdash; scale-to-zero, burst scaling, per-instance concurrency, and cold starts.</li>
+            <li><strong>Observability</strong> &mdash; Application Insights, diagnostics, telemetry, and alerting.</li>
+            <li><strong>Security</strong> &mdash; authentication/authorization, managed identities, secrets, and network boundaries.</li>
+          </ul>
+        </section>
+
+        <section id="essential-concepts" class="section-card reveal">
+          <h2>Essential Concepts</h2>
+          <p>Six pillars define everything you build with Azure Functions:</p>
+          <div class="card-grid" style="margin-top:12px;">
+            <div class="topic-card" style="--accent: var(--azure-blue);">
+              <div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M9 9h6v6H9z" /><path d="M12 1v3M12 20v3M1 12h3M20 12h3" /></svg></div>
+              <h3>Hosting</h3>
+              <p>How to run and bill your function execution.</p>
+            </div>
+            <div class="topic-card" style="--accent: var(--state-scale);">
+              <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7z" /></svg></div>
+              <h3>Triggers</h3>
+              <p>How and when to start executing the function.</p>
+            </div>
+            <div class="topic-card" style="--accent: var(--aca);">
+              <div class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="12" r="3" /><path d="M9 6h4a2 2 0 012 2v2M9 18h4a2 2 0 002-2v-2" /></svg></div>
+              <h3>Bindings &amp; Integrations</h3>
+              <p>Defines data passed in and out of the function.</p>
+            </div>
+            <div class="topic-card" style="--accent: var(--state-success);">
+              <div class="ic"><svg viewBox="0 0 24 24"><polyline points="8 7 3 12 8 17" /><polyline points="16 7 21 12 16 17" /><line x1="13" y1="5" x2="11" y2="19" /></svg></div>
+              <h3>Code</h3>
+              <p>The source code that holds the logic and purpose of the function.</p>
+            </div>
+            <div class="topic-card" style="--accent: var(--state-cold);">
+              <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2" /><path d="M5 3L2 6M19 3l3 3" /></svg></div>
+              <h3>Durability</h3>
+              <p>How long a function can run; functions are usually short-lived, with orchestration for longer work.</p>
+            </div>
+            <div class="topic-card" style="--accent: var(--azure-blue-strong);">
+              <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z" /><path d="M9 12l2 2 4-4" /></svg></div>
+              <h3>Security</h3>
+              <p>How to secure the function and how it accesses other services.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="trigger-binding-model" class="section-card reveal">
+          <h2>Trigger &amp; Binding Model</h2>
+          <p>Exactly one trigger starts a function; input and output bindings move data in and out declaratively.</p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+    EV[Event Source] -->|Trigger| FN[Function]
+    IN[(Input Binding)] -->|reads| FN
+    FN -->|writes| OUT[(Output Binding)]
+    FN --> LOG[Application Insights]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+    class EV,IN,OUT,FN azure;
+    class LOG success;
+            </pre>
+          </div>
+        </section>
+
+        <section id="use-cases" class="section-card reveal">
+          <h2>Common Use Cases</h2>
+          <p>Azure Functions fits a wide range of event-driven and integration scenarios:</p>
+          <div class="cheat" style="margin-top:12px;">
+            <div class="cheat-item"><h3>HTTP APIs &amp; Webhooks</h3><p>Lightweight REST endpoints and webhook receivers.</p></div>
+            <div class="cheat-item"><h3>Scheduled Tasks</h3><p>Timer-driven jobs, cleanups, and recurring batch work.</p></div>
+            <div class="cheat-item"><h3>Real-Time Data Processing</h3><p>Stream and event ingestion from Event Hubs and queues.</p></div>
+            <div class="cheat-item"><h3>Integrations &amp; Middleware</h3><p>Glue services together with declarative bindings.</p></div>
+            <div class="cheat-item"><h3>Image &amp; Media Processing</h3><p>Resize, transcode, and analyze blobs on upload.</p></div>
+            <div class="cheat-item"><h3>Mobile Backends</h3><p>Scalable APIs for mobile and SPA front ends.</p></div>
+            <div class="cheat-item"><h3>E-Commerce</h3><p>Order processing, inventory, and checkout workflows.</p></div>
+            <div class="cheat-item"><h3>Alerts &amp; Monitoring</h3><p>React to signals and emit notifications automatically.</p></div>
+            <div class="cheat-item"><h3>Database Operations</h3><p>Change-feed handling, ETL, and data synchronization.</p></div>
+            <div class="cheat-item"><h3>And More&hellip;</h3><p>Any short-lived, event-triggered unit of work.</p></div>
+          </div>
+        </section>
+
+        <section id="hosting-options" class="section-card reveal">
+          <h2>Hosting Options Comparison</h2>
+          <p>Use this grid to compare hosting options consistently. For the full decision logic, see <a href="hosting-plans.html">Hosting Plans</a>.</p>
+          <div class="table-wrap">
+            <table aria-label="Azure Functions hosting options comparison">
+              <thead>
+                <tr>
+                  <th>Topic</th>
+                  <th>Flex Consumption</th>
+                  <th>Premium</th>
+                  <th>App Service</th>
+                  <th>Container Apps</th>
+                  <th>Consumption</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Scale to zero</td><td><span class="chip chip-success">Yes</span></td><td><span class="chip chip-cold">No</span></td><td><span class="chip chip-cold">No</span></td><td><span class="chip chip-success">Yes</span></td><td><span class="chip chip-success">Yes</span></td></tr>
+                <tr><td>Scale behavior</td><td>Fast event-driven</td><td>Event-driven</td><td>Metrics based</td><td>Event-driven (KEDA)</td><td>Event-driven</td></tr>
+                <tr><td>Virtual networking</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+                <tr><td>Cold-start control</td><td>Optional (Always Ready)</td><td>Min 1 instance</td><td>Min 1 instance</td><td>Optional (min replicas)</td><td>None prewarmed</td></tr>
+                <tr><td>Max scale out</td><td>1000</td><td>100</td><td>30</td><td>300</td><td>200</td></tr>
+                <tr><td>Zone redundancy</td><td>Region dependent</td><td>Eligible regions</td><td>Eligible regions</td><td>Eligible regions</td><td>No</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;"><em>Zone redundancy availability varies by region and SKU configuration.</em></p>
+        </section>
+
+        <section id="study-order" class="section-card reveal">
+          <h2>Recommended Study Order</h2>
+          <ol style="margin:8px 0 0 18px; color:var(--text-secondary);">
+            <li>Hosting and execution model</li>
+            <li>Triggers and bindings</li>
+            <li>Security and networking</li>
+            <li>Monitoring and operations</li>
+            <li>Deployment and lifecycle management</li>
+          </ol>
+          <div class="callout">
+            <strong>Next:</strong> See how the runtime actually executes your code in the
+            <a href="runtime-lifecycle.html">Runtime Lifecycle Deep Dive</a>.
+          </div>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="../index.html"><small>Previous</small><strong>&larr; Home</strong></a>
+          <a class="next" href="function-structure.html"><small>Next</small><strong>Function App Structure &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#what-is">What Is Azure Functions?</a>
+        <a href="#serverless">Serverless Computing</a>
+        <a href="#hosting-continuum">Application Hosting Continuum</a>
+        <a href="#core-concepts">Core Concepts</a>
+        <a href="#essential-concepts">Essential Concepts</a>
+        <a href="#trigger-binding-model">Trigger &amp; Binding Model</a>
+        <a href="#use-cases">Common Use Cases</a>
+        <a href="#hosting-options">Hosting Options Comparison</a>
+        <a href="#study-order">Recommended Study Order</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

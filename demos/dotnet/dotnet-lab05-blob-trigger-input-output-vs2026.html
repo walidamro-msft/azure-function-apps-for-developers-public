@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 05 · Blob Trigger Input/Output Integration (VS 2026)</title>
+  <meta name="description" content="Step-by-step lab: build a .NET 10 isolated Blob Trigger function with Blob output binding, copy files between containers, and delete source blobs using Visual Studio 2026." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <link rel="stylesheet" href="../../assets/code-dotnet.css" />
+  <style>
+    /* Make Mermaid node title/detail weights visibly different in this lab page. */
+    .diagram-wrap .mermaid .node-title { font-weight: 700 !important; }
+    .diagram-wrap .mermaid .node-detail { font-weight: 400 !important; }
+  </style>
+</head>
+<body data-root="../.." data-active="dotnet">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../languages/dotnet.html">Languages</a><span class="sep">/</span><a href="index.html">.NET Demo Labs</a><span class="sep">/</span><span>Lab 05</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Lab 05: Blob Trigger Input/Output Integration (VS 2026)</h1>
+      <p class="subtitle">Create a <strong>.NET 10 isolated</strong> Blob Trigger function that reads from one container, writes to another container, and deletes the source blob.</p>
+      <div class="badge-row"><span class="badge">VS 2026</span><span class="badge">Blob Trigger</span><span class="badge">Input/Output Bindings</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="prerequisites" class="section-card reveal">
+          <h2>Required Downloads and Tools</h2>
+          <ul>
+            <li>Visual Studio 2026: <a href="https://visualstudio.microsoft.com/downloads/">Download Visual Studio</a>.</li>
+            <li>Install <strong>Azure development</strong> workload: <a href="https://learn.microsoft.com/visualstudio/install/modify-visual-studio">Modify workloads</a>.</li>
+            <li>.NET 10 SDK: <a href="https://dotnet.microsoft.com/download/dotnet/10.0">Download .NET 10</a>.</li>
+            <li>Azure Storage Account with two containers already created: <code>incoming</code> and <code>processed</code>.</li>
+          </ul>
+          <p>Create these two containers <strong>before</strong> creating the function so you can use the same names in trigger/output paths.</p>
+          <p>For this lab, upload blobs to the <strong>root</strong> of <code>incoming</code>; the function writes to the <strong>root</strong> of <code>processed</code> (no subfolders required).</p>
+        </section>
+
+        <section id="step1" class="section-card reveal">
+          <h2>Step 1: Create a New Function App Project</h2>
+          <ol>
+            <li>Create a new <strong>Azure Functions</strong> project in Visual Studio 2026.</li>
+            <li>Set <strong>Project name</strong> to <code>BlobTriggerInputOutputDemo</code> (or your team naming standard).</li>
+            <li>In <strong>Additional information</strong>, set <strong>Functions worker</strong> to <strong>.NET 10.0 Isolated (Long Term Support)</strong>.</li>
+            <li>Set <strong>Function</strong> to <strong>Blob trigger</strong>.</li>
+            <li>Set <strong>Connection string setting name</strong> to <code>AzureWebJobsStorage</code>.</li>
+            <li>Set <strong>Path</strong> to <code>incoming/{blobFileName}</code> (this listens at container root; <code>{blobFileName}</code> is the blob file name).</li>
+            <li>Keep <strong>Use Azurite for runtime storage account (AzureWebJobsStorage)</strong> enabled.</li>
+            <li>Keep <strong>Configure dependencies</strong> enabled.</li>
+            <li>Leave <strong>Enable container support</strong> disabled.</li>
+            <li>Leave <strong>Enlist in Aspire orchestration</strong> disabled (unless your team is explicitly using Aspire).</li>
+          </ol>
+        </section>
+
+        <section id="step2" class="section-card reveal">
+          <h2>Step 2: Verify Blob Extension Package</h2>
+          <p>Visual Studio usually adds the Blob extension package automatically when you choose <strong>Blob trigger</strong>. Verify this package exists under <strong>Dependencies &gt; Packages</strong>:</p>
+          <ul>
+            <li><code>Microsoft.Azure.Functions.Worker.Extensions.Storage.Blobs</code></li>
+          </ul>
+          <p>If it is missing, install it via <strong>Manage NuGet Packages</strong>.</p>
+        </section>
+
+        <section id="step3" class="section-card reveal">
+          <h2>Step 3: Replace Function Code</h2>
+          <p>Create these files as separate copy regions so each class has a single responsibility and is easier to teach, review, and maintain.</p>
+
+          <h3>3A. Create <code>BlobCopyAndCleanupOutput.cs</code></h3>
+          <p><strong>Why this file exists:</strong> this file defines only the output contract. It makes the write target (<code>processed/{blobFileName}</code>) explicit and keeps binding metadata out of the function logic.</p>
+          <pre class="code" data-lang="csharp">using Microsoft.Azure.Functions.Worker;
+
+    public class BlobCopyAndCleanupOutput
+    {
+      // Azure Functions writes this property to the destination blob path below.
+      // Example: if blobFileName is "photo.jpg", output path becomes "processed/photo.jpg".
+      [BlobOutput("processed/{blobFileName}", Connection = "AzureWebJobsStorage")]
+      public byte[] ProcessedBlobContent { get; set; } = Array.Empty&lt;byte&gt;();
+    }</pre>
+
+          <h3>3B. Create <code>BlobCopyAndCleanup.cs</code></h3>
+          <p><strong>Why this file exists:</strong> this file contains the function execution flow only: read blob from <code>incoming</code>, copy content to output model, then delete the source blob to keep <code>incoming</code> clean.</p>
+          <pre class="code" data-lang="csharp">using Azure.Storage.Blobs;
+    using Microsoft.Azure.Functions.Worker;
+    using Microsoft.Extensions.Logging;
+
+    public class BlobCopyAndCleanup
+    {
+      private readonly ILogger _logger;
+      private readonly BlobServiceClient _blobServiceClient;
+
+      public BlobCopyAndCleanup(ILoggerFactory loggerFactory, BlobServiceClient blobServiceClient)
+      {
+        _logger = loggerFactory.CreateLogger&lt;BlobCopyAndCleanup&gt;();
+        _blobServiceClient = blobServiceClient;
+      }
+
+      [Function("BlobCopyAndCleanup")]
+      public async Task&lt;BlobCopyAndCleanupOutput&gt; Run(
+        [BlobTrigger("incoming/{blobFileName}", Connection = "AzureWebJobsStorage")] byte[] sourceBlobContent,
+        string blobFileName)
+      {
+        // Step 1: log the exact incoming blob and content size for traceability.
+        _logger.LogInformation(
+          "Processing blob: {blobFileName} (size: {bytes} bytes)",
+          blobFileName,
+          sourceBlobContent.Length);
+
+        // Step 2: create a client for the source blob in the incoming container.
+        var sourceBlob = _blobServiceClient
+          .GetBlobContainerClient("incoming")
+          .GetBlobClient(blobFileName);
+
+        // Step 3: copy operation - assign incoming bytes to the output-bound property.
+        // When this function returns, runtime writes these bytes to processed/{blobFileName}.
+        var output = new BlobCopyAndCleanupOutput
+        {
+          ProcessedBlobContent = sourceBlobContent
+        };
+
+        // Step 4: delete original blob so behavior is "move" (copy + delete), not just copy.
+        await sourceBlob.DeleteIfExistsAsync();
+        _logger.LogInformation("Deleted source blob: incoming/{blobFileName}", blobFileName);
+
+        // Step 5: return output model; Azure Functions performs the output write.
+        return output;
+      }
+    }</pre>
+
+          <h3>3C. Update <code>Program.cs</code> (if needed)</h3>
+          <p><strong>Why this file exists:</strong> dependency injection must know how to create <code>BlobServiceClient</code>. Keep your existing <code>Program.cs</code> (including OpenTelemetry/Application Insights configuration) and add only the registration snippet below if your build complains that <code>BlobServiceClient</code> cannot be resolved.</p>
+          <pre class="code" data-lang="csharp">using Azure.Storage.Blobs;
+
+// Add this inside your existing Program.cs after builder creation/configuration.
+// Purpose: enable constructor injection of BlobServiceClient in BlobCopyAndCleanup.
+builder.Services.AddSingleton(_ =&gt;
+{
+    var connectionString = Environment.GetEnvironmentVariable("AzureWebJobsStorage")
+        ?? throw new InvalidOperationException("AzureWebJobsStorage is not configured.");
+    return new BlobServiceClient(connectionString);
+});</pre>
+
+          <p>Result: the function copies the file to <code>processed</code> and deletes it from <code>incoming</code>.</p>
+        </section>
+
+        <section id="step4" class="section-card reveal">
+          <h2>Step 4: Deploy from Visual Studio 2026 (IDE Only)</h2>
+          <ol>
+            <li>Right-click project -&gt; <strong>Publish</strong>.</li>
+            <li>Choose <strong>Azure Function App</strong>.</li>
+            <li>Create/select target Function App configured for .NET isolated.</li>
+            <li>Publish and confirm success.</li>
+          </ol>
+        </section>
+
+        <section id="step5" class="section-card reveal">
+          <h2>Step 5: Validate File Move Behavior</h2>
+          <ol>
+            <li>Upload a file (for example <code>sample.txt</code>) to the root of container <code>incoming</code>.</li>
+            <li>Wait for function invocation to complete.</li>
+            <li>Verify the file appears in the root of container <code>processed</code>.</li>
+            <li>Verify the file no longer exists in container <code>incoming</code>.</li>
+          </ol>
+        </section>
+
+        <section id="integration-view" class="section-card reveal">
+          <h2>How to See Integration Mapping in Azure Portal</h2>
+          <ol>
+            <li>Open your Function App in Azure portal.</li>
+            <li>Select function <strong>BlobCopyAndCleanup</strong>.</li>
+            <li>Open the <strong>Integration</strong> tab.</li>
+            <li>Confirm the diagram shows:
+              <ul>
+                <li><strong>Trigger and inputs</strong>: Blob Trigger (container <code>incoming</code>).</li>
+                <li><strong>Outputs</strong>: Blob output binding (container <code>processed</code>).</li>
+              </ul>
+            </li>
+          </ol>
+          <h3>Expected Integration Diagram</h3>
+          <p>The Integration tab should look similar to this flow:</p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  TRIG["<span class='node-title'>Trigger and inputs</span><br/><span class='node-detail'>Azure Blob Storage</span><br/><span class='node-detail'>(sourceBlobContent)</span>"] --> FN["<span class='node-title'>Function</span><br/><span class='node-detail'>BlobCopyAndCleanup</span>"]
+  FN --> OUT["<span class='node-title'>Outputs</span><br/><span class='node-detail'>Azure Blob Storage</span><br/><span class='node-detail'>(ProcessedBlobContent)</span>"]
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  class TRIG,FN,OUT azure;
+            </pre>
+          </div>
+          <p>This is the same integration-style view as your screenshot and is useful for quickly validating trigger/output wiring.</p>
+        </section>
+
+        <section id="eventgrid-vs-blobtrigger" class="section-card reveal">
+          <h2>Why Choose Event Grid Instead of This Method</h2>
+          <p>This lab intentionally uses Blob Trigger + output binding to show integrated bindings, but for production-scale eventing you should usually prefer Event Grid.</p>
+          <ul>
+            <li><strong>Push vs pull model:</strong> Blob Trigger (classic mode) is polling-based (pull), while Event Grid is event push.</li>
+            <li><strong>Lower latency and more reactive:</strong> Event Grid usually triggers faster. Polling can take seconds and sometimes longer depending on host state and workload.</li>
+            <li><strong>Richer routing/filtering:</strong> Event Grid supports advanced filters, fan-out to multiple handlers, and broader event-driven integration patterns.</li>
+            <li><strong>More explicit event contract:</strong> CloudEvents/Event Grid events are clearer for downstream processing and auditing.</li>
+            <li><strong>Better multi-subscriber architecture:</strong> one storage event can trigger multiple independent consumers without coupling all logic to one trigger function.</li>
+            <li><strong>Flex Consumption requirement:</strong> on Flex Consumption, Blob Storage triggers must use the Event Grid source (classic polling Blob trigger is not supported).</li>
+            <li><strong>Cost note:</strong> there is no separate "Blob Trigger polling" billing meter exposed, but polling behavior can still drive storage/runtime activity. Event Grid has explicit operation-based pricing.</li>
+          </ul>
+          <p>Use Blob Trigger when you want simple, storage-local processing. Use Event Grid when you need scalable, decoupled, event-driven architecture.</p>
+          <p><strong>References:</strong>
+            <a href="https://learn.microsoft.com/azure/azure-functions/functions-bindings-storage-blob-trigger" target="_blank" rel="noopener noreferrer">Azure Blob trigger docs</a>,
+            <a href="https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan" target="_blank" rel="noopener noreferrer">Flex Consumption plan docs</a>,
+            <a href="https://azure.microsoft.com/pricing/details/event-grid/" target="_blank" rel="noopener noreferrer">Event Grid pricing</a>.
+          </p>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="dotnet-lab04-eventgrid-blob-processor-vs2026.html"><small>Previous</small><strong>&larr; Lab 04</strong></a>
+          <a class="next" href="dotnet-lab06-remote-debugging-vs2026.html"><small>Next lab</small><strong>Lab 06 &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#prerequisites">Required Downloads and Tools</a>
+        <a href="#step1">Step 1: Create Project</a>
+        <a href="#step2">Step 2: Verify Blob Package</a>
+        <a href="#step3">Step 3: Replace Function Code</a>
+        <a href="#step4">Step 4: Deploy from VS 2026</a>
+        <a href="#step5">Step 5: Validate Behavior</a>
+        <a href="#integration-view">Integration View in Portal</a>
+        <a href="#eventgrid-vs-blobtrigger">Why Event Grid</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Best Practices &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Production-grade Azure Functions: idempotency, statelessness, performance, resilience, cost efficiency, and clean code." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="best-practices">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Best Practices</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Best Practices</h1>
+      <p class="subtitle">Cross-cutting habits that make functions fast, cheap, and reliable &mdash; regardless of language.</p>
+      <div class="badge-row"><span class="badge">Language-agnostic</span><span class="badge">Production-ready</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="design" class="section-card reveal">
+          <h2>Design</h2>
+          <ul>
+            <li>Keep functions small, single-purpose, and stateless &mdash; store state in external services.</li>
+            <li>Make handlers idempotent; messaging is at-least-once, so duplicates happen.</li>
+            <li>Separate latency-sensitive and heavy workloads into different function apps.</li>
+          </ul>
+        </section>
+
+        <section id="performance" class="section-card reveal">
+          <h2>Performance</h2>
+          <ul>
+            <li>Reuse clients and connections across invocations (static/singleton) to avoid socket exhaustion.</li>
+            <li>Use async I/O end to end; never block threads on network calls.</li>
+            <li>Minimize startup work to reduce cold starts &mdash; see <a href="runtime-lifecycle.html">Runtime Lifecycle</a>.</li>
+            <li>Right-size memory and tune per-instance concurrency.</li>
+          </ul>
+        </section>
+
+        <section id="resilience" class="section-card reveal">
+          <h2>Resilience</h2>
+          <ul>
+            <li>Apply retries with backoff and a dead-letter strategy for poison messages.</li>
+            <li>Set sensible timeouts and circuit breakers on dependencies.</li>
+            <li>Design for partial failure; degrade gracefully.</li>
+          </ul>
+        </section>
+
+        <section id="cost" class="section-card reveal">
+          <h2>Cost Efficiency</h2>
+          <ul>
+            <li>Match the hosting plan to traffic shape &mdash; see <a href="hosting-plans.html">Hosting Plans</a>.</li>
+            <li>Reduce execution time and avoid over-scaling under bursty load.</li>
+            <li>Watch GB-seconds and execution-count trends in monitoring.</li>
+          </ul>
+        </section>
+
+        <section id="next" class="section-card reveal">
+          <h2>Now Pick Your Language</h2>
+          <p>You have the shared foundation. Continue into a language swim lane to see concrete code and tooling.</p>
+          <div class="callout"><strong>Tip:</strong> Each swim lane mirrors the same structure &mdash; getting started, triggers, bindings, durable, deployment, and best practices &mdash; so switching languages is easy.</div>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="development-tools.html"><small>Previous</small><strong>&larr; Development Tools</strong></a>
+          <a class="next" href="advanced-topics.html"><small>Next</small><strong>Advanced Topics &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#design">Design</a>
+        <a href="#performance">Performance</a>
+        <a href="#resilience">Resilience</a>
+        <a href="#cost">Cost Efficiency</a>
+        <a href="#next">Pick Your Language</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

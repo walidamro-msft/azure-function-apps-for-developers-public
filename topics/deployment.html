@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deployment &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Ship Azure Functions reliably: infrastructure as code, CI/CD pipelines, deployment slots, and zero-downtime releases." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="deployment">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Deployment</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Deployment &amp; Lifecycle</h1>
+      <p class="subtitle">Move from local development to production with repeatable, automated, zero-downtime releases.</p>
+      <div class="badge-row"><span class="badge">Language-agnostic</span><span class="badge">CI/CD</span><span class="badge">IaC</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="pipeline" class="section-card reveal">
+          <h2>Deployment Pipeline</h2>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+    DEV[Local Dev] --> GIT[Git Push]
+    GIT --> CI[CI Build + Test]
+    CI --> ART[Package Artifact]
+    ART --> IAC[Provision via IaC]
+    IAC --> SLOT[Deploy to Staging Slot]
+    SLOT --> SWAP[Swap to Production]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+    class DEV,GIT,CI,ART,IAC,SLOT azure;
+    class SWAP success;
+            </pre>
+          </div>
+        </section>
+
+        <section id="iac" class="section-card reveal">
+          <h2>Infrastructure as Code</h2>
+          <ul>
+            <li>Define function apps, plans, storage, and Application Insights with Bicep or Terraform.</li>
+            <li>Keep environments (dev/test/prod) identical and parameterized.</li>
+            <li>Treat infrastructure changes like code: reviewed, versioned, and tested.</li>
+          </ul>
+        </section>
+
+        <section id="cicd" class="section-card reveal">
+          <h2>CI/CD</h2>
+          <ul>
+            <li>Automate build, test, and deploy with GitHub Actions or Azure Pipelines.</li>
+            <li>Use OIDC / managed identity for secret-free deployments.</li>
+            <li>Run unit and integration tests before promotion.</li>
+          </ul>
+        </section>
+
+        <section id="zero-downtime" class="section-card reveal">
+          <h2>Zero-Downtime Releases</h2>
+          <ul>
+            <li>Deploy to a staging slot, warm it up, then swap.</li>
+            <li>Use run-from-package deployments for atomic, immutable releases.</li>
+            <li>Keep rollbacks easy: previous package or slot swap-back.</li>
+          </ul>
+        </section>
+
+        <section id="modern-deployment" class="section-card reveal">
+          <h2>Modern Deployment Methods</h2>
+          <p>
+            For all hosting plans, Microsoft recommends modern deployment approaches via
+            <strong>GitHub Actions</strong>, <strong>Azure DevOps Pipelines</strong>, or the
+            <strong>Azure CLI</strong>. These methods work across all plan types and integrate seamlessly
+            with Infrastructure as Code and continuous integration workflows.
+          </p>
+
+          <h3 style="margin-top:14px;">GitHub Actions</h3>
+          <p>
+            Deploy directly from your GitHub repository with automated workflows. Supports secrets management,
+            environment-specific deployments, and approval gates.
+          </p>
+
+          <h3 style="margin-top:14px;">Azure DevOps Pipelines</h3>
+          <p>
+            Enterprise-grade CI/CD with multi-stage pipelines, artifact management, and tight Azure integration.
+          </p>
+
+          <h3 style="margin-top:14px;">Azure CLI &amp; PowerShell</h3>
+          <p>
+            Deploy functions programmatically using the <code>az functionapp</code> and <code>az webapp</code> commands,
+            or PowerShell cmdlets. Great for Infrastructure as Code and automation scripts.
+          </p>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="monitoring.html"><small>Previous</small><strong>&larr; Monitoring</strong></a>
+          <a class="next" href="development-tools.html"><small>Next</small><strong>Development Tools &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#pipeline">Deployment Pipeline</a>
+        <a href="#iac">Infrastructure as Code</a>
+        <a href="#cicd">CI/CD</a>
+        <a href="#zero-downtime">Zero-Downtime Releases</a>
+        <a href="#modern-deployment">Modern Deployment Methods</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

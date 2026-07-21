@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 02 · Timer Daily Report (VS Code)</title>
+  <meta name="description" content="Step-by-step lab: create and deploy a .NET 10 isolated timer Azure Function entirely from Visual Studio Code." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <link rel="stylesheet" href="../../assets/code-dotnet.css" />
+</head>
+<body data-root="../.." data-active="dotnet">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../languages/dotnet.html">Languages</a><span class="sep">/</span><a href="index.html">.NET Demo Labs</a><span class="sep">/</span><span>Lab 02</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Lab 02: Timer Daily Report (VS Code)</h1>
+      <p class="subtitle">Create a scheduled Azure Function from scratch with <strong>.NET 10</strong> isolated worker and deploy directly from <strong>Visual Studio Code</strong>.</p>
+      <div class="badge-row"><span class="badge">VS Code</span><span class="badge">Timer Trigger</span><span class="badge">CRON</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="prerequisites" class="section-card reveal">
+          <h2>Required Downloads and Tools</h2>
+          <ul>
+            <li>Visual Studio Code: <a href="https://code.visualstudio.com/download">Download VS Code</a>.</li>
+            <li>Azure Functions extension: <a href="https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azurefunctions">ms-azuretools.vscode-azurefunctions</a>.</li>
+            <li>C# Dev Kit: <a href="https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csdevkit">ms-dotnettools.csdevkit</a>.</li>
+            <li>.NET 10 SDK: <a href="https://dotnet.microsoft.com/download/dotnet/10.0">Download .NET 10</a>.</li>
+            <li>Azure Functions Core Tools v4: <a href="https://learn.microsoft.com/azure/azure-functions/functions-run-local#install-the-azure-functions-core-tools">Install guide</a>.</li>
+            <li>An existing Azure Function App already deployed on the <strong>Flex Consumption</strong> plan (used as the publish target in this lab).</li>
+            <li>Azure account with permission to create a Function App and Storage Account.</li>
+          </ul>
+          <p><strong>Azure activation note:</strong> no additional Azure service activation is required for this timer-based lab.</p>
+        </section>
+
+        <section id="step1" class="section-card reveal">
+          <h2>Step 1: Create the Timer Project in VS Code</h2>
+          <ol>
+            <li>Press <strong>Ctrl+Shift+P</strong> and run <strong>Azure Functions: Create New Project...</strong>.</li>
+            <li>Choose an empty folder named <strong>TimerDailyReportLab</strong>.</li>
+            <li>Select language <strong>C#</strong>.</li>
+            <li>Select runtime <strong>.NET 10.0 Isolated LTS</strong>.</li>
+            <li>Choose template <strong>Timer trigger</strong>.</li>
+            <li>Function name: <strong>TimerDailyReport</strong>.</li>
+            <li>Enter namespace: <strong>Acme.Lab2</strong>.</li>
+            <li>Enter CRON schedule: <strong>0 */1 * * * *</strong> (every 1 minute for workshop testing).</li>
+          </ol>
+        </section>
+
+        <section id="step2" class="section-card reveal">
+          <h2>Step 2: Add the Timer Logic</h2>
+          <p>Replace the generated function with this sample:</p>
+          <pre class="code" data-lang="csharp">using Microsoft.Azure.Functions.Worker;
+using Microsoft.Extensions.Logging;
+
+namespace Acme.Lab2;
+
+public class TimerDailyReportFunction
+{
+    private readonly ILogger&lt;TimerDailyReportFunction&gt; _logger;
+
+    public TimerDailyReportFunction(ILogger&lt;TimerDailyReportFunction&gt; logger)
+    {
+        _logger = logger;
+    }
+
+    [Function("TimerDailyReport")]
+    public void Run([TimerTrigger("%DAILY_REPORT_SCHEDULE%", RunOnStartup = false)] TimerInfo timer)
+    {
+        _logger.LogInformation("Daily report simulation started at: {time}", DateTime.UtcNow);
+        _logger.LogInformation("Current UTC date key: {dateKey}", DateTime.UtcNow.ToString("yyyy-MM-dd"));
+        _logger.LogInformation("Timer is past due: {isPastDue}", timer.IsPastDue);
+        _logger.LogInformation("Previous scheduled run: {last}", timer.ScheduleStatus?.Last);
+        _logger.LogInformation("Schedule status last updated: {lastUpdated}", timer.ScheduleStatus?.LastUpdated);
+
+        string consoleLine = $"[TimerDailyReport] pastDue={timer.IsPastDue}; last={timer.ScheduleStatus?.Last}; lastUpdated={timer.ScheduleStatus?.LastUpdated}";
+        Console.WriteLine(consoleLine);
+        Console.Error.WriteLine(consoleLine);
+        _logger.LogWarning("CONSOLE {consoleLine}", consoleLine);
+    }
+}</pre>
+      <p>Note: this version logs whether the timer is past due, the previous scheduled run, and when the runtime last updated the schedule status. It also writes a <code>CONSOLE ...</code> entry through <code>ILogger</code>, which is the most reliable way to see a console-style message in Azure portal logs.</p>
+          <p>Use a schedule setting in <code>local.settings.json</code>:</p>
+          <pre class="code" data-lang="json">{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "DAILY_REPORT_SCHEDULE": "0 */1 * * * *"
+  }
+}</pre>
+          <p>For production-like cadence, set <code>DAILY_REPORT_SCHEDULE</code> to once daily at 09:00 UTC:</p>
+          <pre class="code" data-lang="text">0 0 9 * * *</pre>
+        </section>
+
+        <section id="step3" class="section-card reveal">
+          <h2>Step 3: Run and Debug in VS Code</h2>
+          <ol>
+            <li>Press <strong>F5</strong> to run the Functions host.</li>
+            <li>If prompted for storage account configuration, choose <strong>Use local Emulator</strong> for local development.</li>
+            <li>If needed, install/start Azurite first, then rerun.</li>
+            <li>Watch the Debug Console and terminal logs for timer execution entries (timer triggers do not expose an HTTP URL).</li>
+            <li>Set a breakpoint inside <code>Run</code> to validate debugging behavior.</li>
+          </ol>
+          <p><strong>Terminal fallback (recommended when F5 is unstable):</strong></p>
+          <pre class="code" data-lang="bash">dotnet build
+func host start</pre>
+          <p>Tip: keep <code>AzureWebJobsStorage: UseDevelopmentStorage=true</code> in <code>local.settings.json</code> when running locally.</p>
+        </section>
+
+        <section id="step4" class="section-card reveal">
+          <h2>Step 4: Deploy from VS Code (IDE Only)</h2>
+          <ol>
+            <li>Open Azure extension view and sign in.</li>
+            <li>In the Azure view, under <strong>Workspace</strong>, select your <strong>Azure Functions</strong> project, then choose <strong>Deploy to Azure</strong>.</li>
+            <li>Create/select a Function App configured for Functions v4 and <strong>.NET isolated</strong>.</li>
+            <li>Complete deployment and open the Function App in Azure.</li>
+          </ol>
+        </section>
+
+        <section id="step5" class="section-card reveal">
+          <h2>Step 5: Verify Scheduled Runs in Azure</h2>
+          <ol>
+            <li>In Azure portal, open Function App -> Functions -> <strong>TimerDailyReport</strong>.</li>
+            <li>Review Monitoring and Application Insights logs.</li>
+            <li>Confirm repeated executions based on your configured schedule (for quick verification, keep a 1-minute schedule during testing).</li>
+          </ol>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="dotnet-lab01-http-product-api-vscode.html"><small>Previous</small><strong>&larr; Lab 01</strong></a>
+          <a class="next" href="dotnet-lab03-durable-order-fulfillment-vs2026.html"><small>Next lab</small><strong>Lab 03 &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#prerequisites">Required Downloads and Tools</a>
+        <a href="#step1">Step 1: Create the Timer Project</a>
+        <a href="#step2">Step 2: Add the Timer Logic</a>
+        <a href="#step3">Step 3: Run and Debug</a>
+        <a href="#step4">Step 4: Deploy from VS Code</a>
+        <a href="#step5">Step 5: Verify in Azure</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

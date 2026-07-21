@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Runtime Lifecycle Deep Dive &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Low-level deep dive into Azure Functions runtime internals: cold vs warm starts, the scale controller, Always Ready, Flex Consumption internals, and billing." />
+
+  <!-- Apply saved theme before first paint to avoid a flash. -->
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      } else {
+        document.documentElement.setAttribute("data-theme",
+          window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+
+  <!--
+    Color semantics:
+      Blue   : Azure services / platform runtime
+      Green  : Success / ready states
+      Orange : Scaling operations
+      Red    : Cold start latency path
+  -->
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="runtime-lifecycle">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span>
+      <span>Topics</span><span class="sep">/</span>
+      <span>Runtime Lifecycle</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Azure Functions Runtime Lifecycle Deep Dive</h1>
+      <p class="subtitle">
+        A low-level look at invocation pipelines, host startup mechanics, scale-controller decisions,
+        and billing internals &mdash; the difference between treating Functions as a black box and
+        running it as an engineered platform.
+      </p>
+      <div class="badge-row">
+        <span class="badge">Audience: Cloud Architects</span>
+        <span class="badge">Audience: Platform Engineers</span>
+        <span class="badge">Audience: Azure Developers</span>
+        <span class="badge">Scope: Runtime internals</span>
+      </div>
+      <div class="legend" aria-label="Lifecycle color legend">
+        <div class="legend-item"><span class="swatch s-azure"></span> Azure services / platform runtime</div>
+        <div class="legend-item"><span class="swatch s-success"></span> Success and ready states</div>
+        <div class="legend-item"><span class="swatch s-scale"></span> Scaling operations</div>
+        <div class="legend-item"><span class="swatch s-cold"></span> Cold start latency path</div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="introduction" class="section-card reveal">
+          <h2>Introduction</h2>
+          <p>
+            Understanding runtime internals is the difference between treating Azure Functions as a
+            black box and running it as an engineered platform. At production scale, p95/p99 latency,
+            cost efficiency, and SLO reliability are determined by host startup behavior, worker model,
+            scale-controller heuristics, and instance lifecycle transitions.
+          </p>
+          <p>
+            This deep dive explains what happens before your function code executes, why cold starts
+            happen, how warm paths avoid initialization overhead, and how Always Ready and Premium
+            options reshape both latency and billing behavior.
+          </p>
+        </section>
+
+        <section id="life-cycle-overview" class="section-card reveal">
+          <h2>Azure Functions - Life Cycle</h2>
+          <p>
+            This simplified end-to-end flow highlights the high-level execution lifecycle from trigger
+            detection through code execution, bindings, unload, and observability.
+          </p>
+
+          <svg class="svg-diagram" viewBox="0 0 1720 360" role="img" aria-label="Azure Functions life cycle flow">
+            <line x1="24" y1="40" x2="1696" y2="40" stroke="var(--state-success)" stroke-width="4"></line>
+
+            <rect x="24" y="144" width="172" height="92" rx="10" fill="var(--azure-blue-strong)"></rect>
+            <text x="110" y="182" text-anchor="middle" fill="var(--surface-1)" font-size="16">Trigger</text>
+            <text x="110" y="204" text-anchor="middle" fill="var(--surface-1)" font-size="16">(HTTP, Timer, or</text>
+            <text x="110" y="226" text-anchor="middle" fill="var(--surface-1)" font-size="16">Event)</text>
+
+            <polygon points="214,176 242,176 242,164 270,190 242,216 242,204 214,204" fill="var(--azure-blue-strong)"></polygon>
+
+            <rect x="268" y="144" width="178" height="92" rx="10" fill="var(--state-success)"></rect>
+            <text x="357" y="182" text-anchor="middle" fill="var(--surface-1)" font-size="16">Function Code</text>
+            <text x="357" y="204" text-anchor="middle" fill="var(--surface-1)" font-size="16">Loaded from Azure</text>
+            <text x="357" y="226" text-anchor="middle" fill="var(--surface-1)" font-size="16">Storage</text>
+
+            <polygon points="464,176 492,176 492,164 520,190 492,216 492,204 464,204" fill="var(--state-success)"></polygon>
+
+            <rect x="518" y="144" width="178" height="92" rx="10" fill="var(--lifecycle-bindings)"></rect>
+            <text x="607" y="193" text-anchor="middle" fill="var(--surface-1)" font-size="16">Bindings are</text>
+            <text x="607" y="215" text-anchor="middle" fill="var(--surface-1)" font-size="16">Processed</text>
+
+            <polygon points="714,176 742,176 742,164 770,190 742,216 742,204 714,204" fill="var(--lifecycle-bindings)"></polygon>
+
+            <rect x="768" y="144" width="178" height="92" rx="10" fill="var(--lifecycle-execute)"></rect>
+            <text x="857" y="202" text-anchor="middle" fill="var(--surface-1)" font-size="16">Function Executes</text>
+
+            <polygon points="964,176 992,176 992,164 1020,190 992,216 992,204 964,204" fill="var(--lifecycle-execute)"></polygon>
+
+            <rect x="1018" y="144" width="178" height="92" rx="10" fill="var(--lifecycle-output)"></rect>
+            <text x="1107" y="193" text-anchor="middle" fill="var(--surface-1)" font-size="16">Output Bindings are</text>
+            <text x="1107" y="215" text-anchor="middle" fill="var(--surface-1)" font-size="16">Processed</text>
+
+            <polygon points="1214,176 1242,176 1242,164 1270,190 1242,216 1242,204 1214,204" fill="var(--lifecycle-output)"></polygon>
+
+            <rect x="1268" y="144" width="178" height="92" rx="10" fill="var(--azure-blue-strong)"></rect>
+            <text x="1357" y="202" text-anchor="middle" fill="var(--surface-1)" font-size="16">Function Unloaded</text>
+
+            <polygon points="1464,176 1492,176 1492,164 1520,190 1492,216 1492,204 1464,204" fill="var(--azure-blue-strong)"></polygon>
+
+            <rect x="1518" y="144" width="178" height="92" rx="10" fill="var(--state-success)"></rect>
+            <text x="1607" y="202" text-anchor="middle" fill="var(--surface-1)" font-size="16">Logging/Monitoring</text>
+          </svg>
+        </section>
+
+        <section id="architecture-overview" class="section-card reveal">
+          <h2>Architecture Overview</h2>
+          <p>
+            The request path traverses front-end routing and host orchestration before invoking
+            user code in a language worker process.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TD
+    C[Client] --> FE[Front End]
+    FE --> H[Azure Functions Host]
+    H --> W[Worker Process]
+    W --> F[Function Code]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    class C,FE,H,W,F azure;
+            </pre>
+          </div>
+        </section>
+
+        <section id="cold-start-lifecycle" class="section-card reveal">
+          <h2>Cold Start Lifecycle</h2>
+          <p>
+            The cold path includes compute allocation, host initialization, function indexing, and
+            language worker startup before the first request can execute. This is where most startup
+            latency accumulates.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TD
+    A[Request Arrives] --> B[No Active Instance]
+    B --> C[Scale Controller Triggered]
+    C --> D[Allocate Compute]
+    D --> E[Launch Functions Host]
+    E --> F[Load host.json]
+    F --> G[Mount Package Storage]
+    G --> H[Load Function Metadata]
+    H --> I[Launch Worker]
+    I --> J[Load Assemblies]
+    J --> K[Dependency Injection Startup]
+    K --> L[Route Registration]
+    L --> M[Ready State]
+    M --> N[Execute Request]
+    N --> O[Return Response]
+
+    classDef cold fill:#fdebe9,stroke:#d83b01,stroke-width:2,color:#3a1f1c;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+
+    class A,B,C,D,E,F,G,H,I,J,K,L,N,O cold;
+    class M success;
+            </pre>
+          </div>
+          <p>
+            Practical implication: reducing assembly load depth, trimming startup DI work,
+            and minimizing package mount/indexing overhead can materially lower cold-start latency.
+          </p>
+        </section>
+
+        <section id="warm-request-lifecycle" class="section-card reveal">
+          <h2>Warm Request Lifecycle</h2>
+          <p>
+            In warm paths, host and worker are already initialized. No startup initialization occurs;
+            requests go directly through routing and execution.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TD
+    A[Request] --> B[Warm Instance Found]
+    B --> C[Route Resolution]
+    C --> D[Execute Function]
+    D --> E[Return Response]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+
+    class A,B,C,D azure;
+    class E success;
+            </pre>
+          </div>
+          <p>
+            Warm-path optimization focus moves from startup cost to execution-time concerns:
+            dependency reuse, efficient I/O, and bounded per-request allocations.
+          </p>
+        </section>
+
+        <section id="multiple-concurrent-requests" class="section-card reveal">
+          <h2>Multiple Concurrent Requests</h2>
+          <p>
+            Concurrency and scale-out are distinct mechanisms: concurrency increases requests per
+            instance; scale-out increases instance count. Effective capacity management requires both.
+          </p>
+
+          <svg class="svg-diagram" viewBox="0 0 980 320" role="img" aria-label="Concurrency versus scale-out animation">
+            <defs>
+              <marker id="arrowHead" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#0078d4"></path>
+              </marker>
+            </defs>
+
+            <text x="36" y="34" font-size="18" fill="#0078d4" font-weight="700">100 Requests</text>
+            <text x="322" y="34" font-size="18" fill="#0078d4" font-weight="700">Instance A Concurrency</text>
+            <text x="666" y="34" font-size="18" fill="#ff8c00" font-weight="700">Scale Out</text>
+
+            <rect x="20" y="46" width="230" height="250" rx="12" fill="#e6f2fb" stroke="#0078d4" />
+
+            <g>
+              <circle class="req-dot" cx="42" cy="72" r="4" /><circle class="req-dot" cx="64" cy="72" r="4" /><circle class="req-dot" cx="86" cy="72" r="4" /><circle class="req-dot" cx="108" cy="72" r="4" /><circle class="req-dot" cx="130" cy="72" r="4" /><circle class="req-dot" cx="152" cy="72" r="4" /><circle class="req-dot" cx="174" cy="72" r="4" /><circle class="req-dot" cx="196" cy="72" r="4" /><circle class="req-dot" cx="218" cy="72" r="4" />
+              <circle class="req-dot" cx="42" cy="94" r="4" /><circle class="req-dot" cx="64" cy="94" r="4" /><circle class="req-dot" cx="86" cy="94" r="4" /><circle class="req-dot" cx="108" cy="94" r="4" /><circle class="req-dot" cx="130" cy="94" r="4" /><circle class="req-dot" cx="152" cy="94" r="4" /><circle class="req-dot" cx="174" cy="94" r="4" /><circle class="req-dot" cx="196" cy="94" r="4" /><circle class="req-dot" cx="218" cy="94" r="4" />
+              <circle class="req-dot" cx="42" cy="116" r="4" /><circle class="req-dot" cx="64" cy="116" r="4" /><circle class="req-dot" cx="86" cy="116" r="4" /><circle class="req-dot" cx="108" cy="116" r="4" /><circle class="req-dot" cx="130" cy="116" r="4" /><circle class="req-dot" cx="152" cy="116" r="4" /><circle class="req-dot" cx="174" cy="116" r="4" /><circle class="req-dot" cx="196" cy="116" r="4" /><circle class="req-dot" cx="218" cy="116" r="4" />
+              <circle class="req-dot" cx="42" cy="138" r="4" /><circle class="req-dot" cx="64" cy="138" r="4" /><circle class="req-dot" cx="86" cy="138" r="4" /><circle class="req-dot" cx="108" cy="138" r="4" /><circle class="req-dot" cx="130" cy="138" r="4" /><circle class="req-dot" cx="152" cy="138" r="4" /><circle class="req-dot" cx="174" cy="138" r="4" /><circle class="req-dot" cx="196" cy="138" r="4" /><circle class="req-dot" cx="218" cy="138" r="4" />
+              <circle class="req-dot" cx="42" cy="160" r="4" /><circle class="req-dot" cx="64" cy="160" r="4" /><circle class="req-dot" cx="86" cy="160" r="4" /><circle class="req-dot" cx="108" cy="160" r="4" /><circle class="req-dot" cx="130" cy="160" r="4" /><circle class="req-dot" cx="152" cy="160" r="4" /><circle class="req-dot" cx="174" cy="160" r="4" /><circle class="req-dot" cx="196" cy="160" r="4" /><circle class="req-dot" cx="218" cy="160" r="4" />
+              <circle class="req-dot" cx="42" cy="182" r="4" /><circle class="req-dot" cx="64" cy="182" r="4" /><circle class="req-dot" cx="86" cy="182" r="4" /><circle class="req-dot" cx="108" cy="182" r="4" /><circle class="req-dot" cx="130" cy="182" r="4" /><circle class="req-dot" cx="152" cy="182" r="4" /><circle class="req-dot" cx="174" cy="182" r="4" /><circle class="req-dot" cx="196" cy="182" r="4" /><circle class="req-dot" cx="218" cy="182" r="4" />
+              <circle class="req-dot" cx="42" cy="204" r="4" /><circle class="req-dot" cx="64" cy="204" r="4" /><circle class="req-dot" cx="86" cy="204" r="4" /><circle class="req-dot" cx="108" cy="204" r="4" /><circle class="req-dot" cx="130" cy="204" r="4" /><circle class="req-dot" cx="152" cy="204" r="4" /><circle class="req-dot" cx="174" cy="204" r="4" /><circle class="req-dot" cx="196" cy="204" r="4" /><circle class="req-dot" cx="218" cy="204" r="4" />
+              <circle class="req-dot" cx="42" cy="226" r="4" /><circle class="req-dot" cx="64" cy="226" r="4" /><circle class="req-dot" cx="86" cy="226" r="4" /><circle class="req-dot" cx="108" cy="226" r="4" /><circle class="req-dot" cx="130" cy="226" r="4" /><circle class="req-dot" cx="152" cy="226" r="4" /><circle class="req-dot" cx="174" cy="226" r="4" /><circle class="req-dot" cx="196" cy="226" r="4" /><circle class="req-dot" cx="218" cy="226" r="4" />
+              <circle class="req-dot" cx="42" cy="248" r="4" /><circle class="req-dot" cx="64" cy="248" r="4" /><circle class="req-dot" cx="86" cy="248" r="4" /><circle class="req-dot" cx="108" cy="248" r="4" /><circle class="req-dot" cx="130" cy="248" r="4" /><circle class="req-dot" cx="152" cy="248" r="4" /><circle class="req-dot" cx="174" cy="248" r="4" /><circle class="req-dot" cx="196" cy="248" r="4" /><circle class="req-dot" cx="218" cy="248" r="4" />
+            </g>
+
+            <rect x="306" y="82" width="220" height="180" rx="12" fill="#e6f2fb" stroke="#0078d4" stroke-width="2" />
+            <text x="382" y="118" font-size="16" fill="#005a9e" font-weight="700">Instance A</text>
+            <text x="342" y="150" font-size="14" fill="#005a9e">Concurrency slots active</text>
+            <text x="342" y="174" font-size="13" fill="#4b5563">Requests share one warm host</text>
+            <text x="342" y="198" font-size="13" fill="#4b5563">through multi-request execution</text>
+
+            <path class="flow-arrow" d="M252,120 C270,120 280,120 300,120" marker-end="url(#arrowHead)"></path>
+            <path class="flow-arrow" d="M252,162 C270,162 280,162 300,162" marker-end="url(#arrowHead)"></path>
+            <path class="flow-arrow" d="M252,206 C270,206 280,206 300,206" marker-end="url(#arrowHead)"></path>
+
+            <path class="scale-wave" d="M536,170 C580,140 620,140 654,170"></path>
+            <text x="552" y="130" font-size="14" fill="#ff8c00" font-weight="700">Queue/CPU pressure</text>
+
+            <rect x="672" y="86" width="90" height="70" rx="10" fill="#fff3e3" stroke="#ff8c00" stroke-width="2" />
+            <text x="694" y="124" font-size="14" fill="#a94f00" font-weight="700">A</text>
+            <rect x="776" y="56" width="90" height="70" rx="10" fill="#fff3e3" stroke="#ff8c00" stroke-width="2" />
+            <text x="808" y="94" font-size="14" fill="#a94f00" font-weight="700">B</text>
+            <rect x="776" y="146" width="90" height="70" rx="10" fill="#fff3e3" stroke="#ff8c00" stroke-width="2" />
+            <text x="808" y="184" font-size="14" fill="#a94f00" font-weight="700">C</text>
+
+            <text x="668" y="248" font-size="13" fill="#4b5563">Scale-out adds hosts when one instance is saturated.</text>
+          </svg>
+
+          <ul>
+            <li>Concurrency improves throughput on existing warm instances without provisioning new compute.</li>
+            <li>Scale-out provisions additional instances when configured concurrency limits and pressure thresholds are exceeded.</li>
+            <li>Tuning both axes is critical to balance latency, cost, and burst resilience.</li>
+          </ul>
+        </section>
+
+        <section id="scale-controller-internals" class="section-card reveal">
+          <h2>Scale Controller Internals</h2>
+          <p>
+            The scale controller observes load signals and chooses whether to scale in, maintain,
+            or scale out. Different trigger types use different heuristics, but the control loop
+            converges on balancing latency and resource efficiency.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+    H[HTTP Concurrency] --> SC[Scale Controller]
+    CPU[CPU Pressure] --> SC
+    MEM[Memory Pressure] --> SC
+    Q[Queue Backlog] --> SC
+  EH["<img src='../images/azure/00039-icon-service-Event-Hubs.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Event Hub Lag"] --> SC
+
+    SC --> IN[Scale In]
+    SC --> MAINT[Maintain]
+    SC --> OUT[Scale Out]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef scale fill:#fff3e3,stroke:#ff8c00,stroke-width:2,color:#4a2a0a;
+
+    class H,CPU,MEM,Q,EH,SC azure;
+    class IN,MAINT,OUT scale;
+            </pre>
+          </div>
+        </section>
+
+        <section id="flex-consumption-runtime-internals" class="section-card reveal">
+          <h2>Flex Consumption Runtime Internals</h2>
+          <p>
+            Flex Consumption decouples runtime concerns into composable building blocks while
+            preserving event-driven elasticity. Package access, identity-based auth, runtime startup,
+            and telemetry flow all contribute to startup and steady-state behavior.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TD
+    PKG[Function Package] --> ST[Storage]
+    MI[Managed Identity] --> ST
+    ST --> HR[Host Runtime]
+    HR --> WP[Worker Process]
+    HR --> TP[Telemetry Pipeline]
+    WP --> TP
+    TP --> AI[Application Insights / Logs]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+
+    class PKG,ST,MI,HR,WP,TP azure;
+    class AI success;
+            </pre>
+          </div>
+        </section>
+
+        <section id="billing-internals" class="section-card reveal">
+          <h2>Billing Internals</h2>
+          <p>
+            Consumption billing correlates runtime resource usage and invocation frequency.
+            The dominant dimensions are execution duration, allocated memory, and execution count.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TD
+    ET[Execution Time] --> GB[GB Seconds]
+    MA[Memory Allocation] --> GB
+    GB --> BILL[Usage Cost]
+    EC[Execution Count] --> BILL
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+
+    class ET,MA,EC,GB azure;
+    class BILL success;
+            </pre>
+          </div>
+          <div class="formula" aria-label="Billing formula">
+GB-Seconds = Execution Duration (seconds) &times; Memory (GB)
+Estimated Compute Charge = &Sigma;(GB-Seconds per invocation) + (Execution Count &times; Per-Execution Price)
+          </div>
+          <p>
+            Billing optimization strategy is not only about faster code; it also includes right-sized
+            memory, reducing idle initialization work, and avoiding over-scaling under bursty patterns.
+          </p>
+        </section>
+
+        <section id="always-ready-internals" class="section-card reveal">
+          <h2>Always Ready Internals</h2>
+          <p>
+            Always Ready pre-initializes host and worker so traffic can be served without cold-start
+            initialization on the first request.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant U as User Request
+    participant AR as Always Ready Instance
+    participant FH as Function Host
+
+    U->>AR: HTTP Trigger Invocation
+    AR->>FH: Route + Dispatch (already initialized)
+    FH-->>AR: Execute Function
+    AR-->>U: Fast Response (No Cold Start)
+
+    Note over U,FH: Pre-warmed host and worker bypass startup pipeline.
+            </pre>
+          </div>
+
+          <h3 style="margin-top:14px;">Cold Instance Startup (Contrast)</h3>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant U as User Request
+    participant CI as Cold Instance Startup
+    participant FH as Function Host
+
+    U->>CI: HTTP Trigger Invocation
+    CI->>CI: Provision + Host Boot + Worker Init
+    CI->>FH: Register routes + load metadata
+    FH-->>CI: Ready
+    CI-->>U: Response after startup delay
+
+    Note over U,FH: Startup path introduces first-hit latency.
+            </pre>
+          </div>
+        </section>
+
+        <section id="comparison-table" class="section-card reveal">
+          <h2>Comparison Table</h2>
+          <div class="table-wrap">
+            <table aria-label="Cold, warm, always-ready and hosting mode comparison">
+              <thead>
+                <tr>
+                  <th>Mode</th>
+                  <th>Startup Behavior</th>
+                  <th>Latency Profile</th>
+                  <th>Scaling Characteristic</th>
+                  <th>Cost Profile</th>
+                  <th>Best Fit</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Cold Start</td>
+                  <td>Host + worker initialize on demand</td>
+                  <td><span class="chip chip-cold">Higher first-hit latency</span></td>
+                  <td>Reactive scale from zero</td>
+                  <td>Pay-per-use friendly</td>
+                  <td>Intermittent workloads, dev/test, low baseline traffic</td>
+                </tr>
+                <tr>
+                  <td>Warm Start</td>
+                  <td>Uses existing initialized instance</td>
+                  <td><span class="chip chip-success">Low steady-state latency</span></td>
+                  <td>Throughput via per-instance concurrency</td>
+                  <td>Efficient under sustained load</td>
+                  <td>Consistent traffic and recurring triggers</td>
+                </tr>
+                <tr>
+                  <td>Always Ready</td>
+                  <td>Pre-warmed instance pool</td>
+                  <td><span class="chip chip-success">Near-cold-start-free</span></td>
+                  <td>Burst handling with warm baseline</td>
+                  <td>Higher baseline than pure Consumption</td>
+                  <td>Latency-sensitive APIs with bursty traffic</td>
+                </tr>
+                <tr>
+                  <td>Premium</td>
+                  <td>Pre-provisioned workers + advanced networking</td>
+                  <td><span class="chip chip-success">Predictable low latency</span></td>
+                  <td>Fast scale, larger compute options</td>
+                  <td>Higher fixed + variable costs</td>
+                  <td>Enterprise-critical, VNet-heavy, strict SLO workloads</td>
+                </tr>
+                <tr>
+                  <td>App Service Plan</td>
+                  <td>Dedicated always-on app instances</td>
+                  <td><span class="chip chip-success">Stable latency</span></td>
+                  <td>Manual/auto scale by plan settings</td>
+                  <td>Fixed infrastructure-oriented</td>
+                  <td>Long-running mixed workloads and shared hosting strategies</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="key-takeaways" class="section-card reveal">
+          <h2>Key Takeaways</h2>
+          <ul>
+            <li>Design for warm-path efficiency first, then explicitly engineer cold-path minimization.</li>
+            <li>Keep startup work lean: minimal DI graph, optimized dependency loading, and predictable host initialization.</li>
+            <li>Treat concurrency limits and scale-out thresholds as separate tuning controls.</li>
+            <li>Use Always Ready or Premium when first-request latency is business-critical.</li>
+            <li>Instrument startup and execution phases independently to expose true cold-start contributors.</li>
+            <li>Align hosting plan choice with latency SLOs, traffic shape, and cost guardrails.</li>
+          </ul>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="function-structure.html"><small>Previous</small><strong>&larr; Function App Structure</strong></a>
+          <a class="next" href="hosting-plans.html"><small>Next</small><strong>Hosting Plans &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#introduction">Introduction</a>
+        <a href="#life-cycle-overview">Azure Functions - Life Cycle</a>
+        <a href="#architecture-overview">Architecture Overview</a>
+        <a href="#cold-start-lifecycle">Cold Start Lifecycle</a>
+        <a href="#warm-request-lifecycle">Warm Request Lifecycle</a>
+        <a href="#multiple-concurrent-requests">Multiple Concurrent Requests</a>
+        <a href="#scale-controller-internals">Scale Controller Internals</a>
+        <a href="#flex-consumption-runtime-internals">Flex Consumption Internals</a>
+        <a href="#billing-internals">Billing Internals</a>
+        <a href="#always-ready-internals">Always Ready Internals</a>
+        <a href="#comparison-table">Comparison Table</a>
+        <a href="#key-takeaways">Key Takeaways</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

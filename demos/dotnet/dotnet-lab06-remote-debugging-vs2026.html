@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 06 · Remote Debugging (VS 2026)</title>
+  <meta name="description" content="Step-by-step lab: enable and use remote debugging for a .NET 10 isolated Azure Function from Visual Studio 2026." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body data-root="../.." data-active="dotnet">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../languages/dotnet.html">Languages</a><span class="sep">/</span><a href="index.html">.NET Demo Labs</a><span class="sep">/</span><span>Lab 06</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Lab 06: Remote Debugging from Visual Studio 2026</h1>
+      <p class="subtitle">Enable Azure prerequisites and attach Visual Studio 2026 debugger to a deployed <strong>.NET 10 isolated</strong> Function App.</p>
+      <div class="badge-row"><span class="badge">VS 2026</span><span class="badge">Remote Debugging</span><span class="badge">Azure</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="prerequisites" class="section-card reveal">
+          <h2>Required Downloads and Tools</h2>
+          <ul>
+            <li>Visual Studio 2026: <a href="https://visualstudio.microsoft.com/downloads/">Download Visual Studio</a>.</li>
+            <li>Install <strong>Azure development</strong> workload: <a href="https://learn.microsoft.com/visualstudio/install/modify-visual-studio">Modify workloads</a>.</li>
+            <li>.NET 10 SDK: <a href="https://dotnet.microsoft.com/download/dotnet/10.0">Download .NET 10</a>.</li>
+            <li>A previously deployed Function App from Lab 03 or Lab 04.</li>
+          </ul>
+          <p><strong>Scope note:</strong> This lab is for hosting plans that support Visual Studio remote attach debugging. Remote attach is supported on <strong>Windows Elastic Premium</strong> and <strong>Windows App Service</strong> plans. It does not apply to Flex Consumption.</p>
+        </section>
+
+        <section id="azure-enable" class="section-card reveal">
+          <h2>What to Enable in Azure Before Remote Debugging</h2>
+          <ol>
+            <li>Open your Function App in Azure portal.</li>
+            <li>Go to <strong>Configuration</strong> -> <strong>General settings</strong>.</li>
+            <li>Set <strong>Remote debugging</strong> to <strong>On</strong>.</li>
+            <li>Select <strong>Remote Visual Studio version = 2022</strong> (current platform-supported option shown in portal).</li>
+            <li>Save configuration and wait for app restart.</li>
+          </ol>
+          <p><strong>Note:</strong> Even though the portal currently shows <strong>2022</strong>, remote debugging can still work from <strong>Visual Studio 2026</strong> for .NET isolated apps.</p>
+          <p>If your organization uses firewall restrictions, ensure outbound/inbound access for Azure App Service debugging endpoints is allowed.</p>
+        </section>
+
+        <section id="step1" class="section-card reveal">
+          <h2>Step 1: Publish Debug Build from Visual Studio 2026</h2>
+          <ol>
+            <li>Open your function project in Visual Studio 2026.</li>
+            <li>Open publish profile used for Azure Function App.</li>
+            <li>Set Configuration to <strong>Debug</strong> for temporary troubleshooting.</li>
+            <li>Publish to Azure Function App.</li>
+          </ol>
+        </section>
+
+        <section id="step2" class="section-card reveal">
+          <h2>Step 2: Attach to the Remote Process</h2>
+          <ol>
+            <li>Set your breakpoints in code <strong>before</strong> attaching to the remote process.</li>
+            <li>In Visual Studio, open <strong>Debug</strong> -> <strong>Attach to Process</strong>.</li>
+            <li>Set <strong>Connection type</strong> to <strong>Microsoft Azure App Service</strong>.</li>
+            <li>If the <strong>Connection target</strong> dropdown is empty, click <strong>Find...</strong> and search/select your Function App manually.</li>
+            <li>Select your Azure subscription and Function App.</li>
+            <li>Attach to <strong>dotnet.exe</strong> (the isolated worker process for .NET isolated Functions).</li>
+            <li>If you also see <strong>w3wp.exe</strong>, do <strong>not</strong> attach to it for isolated worker debugging; it is the IIS host process.</li>
+          </ol>
+          <p>Tip: If multiple <strong>dotnet.exe</strong> entries appear, choose the one with command line path under <strong>C:\home\site\wwwroot</strong> for your deployed app.</p>
+        </section>
+
+        <section id="step3" class="section-card reveal">
+          <h2>Step 3: Trigger and Debug Live Requests</h2>
+          <ol>
+            <li>Set breakpoints inside your function logic.</li>
+            <li>Trigger the function via its endpoint or event source.</li>
+            <li>Inspect variables, call stack, and exceptions while execution is paused.</li>
+          </ol>
+        </section>
+
+        <section id="step4" class="section-card reveal">
+          <h2>Step 4: Turn Off Remote Debugging After the Session</h2>
+          <ol>
+            <li>Detach debugger in Visual Studio.</li>
+            <li>In Azure portal, set <strong>Remote debugging</strong> back to <strong>Off</strong>.</li>
+            <li>Republish using <strong>Release</strong> configuration for normal operation.</li>
+          </ol>
+        </section>
+
+        <section id="best-practice" class="section-card reveal">
+          <h2>Best Practice</h2>
+          <p>Use remote debugging only for short diagnostics windows. Keep it disabled by default and rely on logs/traces for standard production troubleshooting.</p>
+          <p>For Flex Consumption apps, use local debugging plus <strong>Application Insights</strong> and <strong>Log Stream</strong> instead of remote attach debugging.</p>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="dotnet-lab05-blob-trigger-input-output-vs2026.html"><small>Previous</small><strong>&larr; Lab 05</strong></a>
+          <a class="next" href="index.html"><small>Back to labs</small><strong>.NET Demo Labs &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#prerequisites">Required Downloads and Tools</a>
+        <a href="#azure-enable">What to Enable in Azure</a>
+        <a href="#step1">Step 1: Publish Debug Build</a>
+        <a href="#step2">Step 2: Attach Remote Process</a>
+        <a href="#step3">Step 3: Trigger and Debug</a>
+        <a href="#step4">Step 4: Turn Off Remote Debugging</a>
+        <a href="#best-practice">Best Practice</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

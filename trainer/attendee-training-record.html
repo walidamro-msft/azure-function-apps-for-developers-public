@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Function Apps Developer Workshop - Attendee Training Record</title>
+  <meta name="description" content="Editable attendee training record for the Azure Functions Developer Workshop." />
+  <style>
+    :root {
+      --azure-blue: #0078d4;
+      --azure-blue-strong: #005a9e;
+      --surface: #ffffff;
+      --surface-alt: #f4f8fc;
+      --surface-soft: #eef5fb;
+      --text: #1f2937;
+      --muted: #5b6472;
+      --border: #d7e2ed;
+      --accent-green: #107c10;
+      --accent-orange: #d97800;
+      --accent-red: #d83b01;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
+      --max-width: 1040px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(0, 120, 212, 0.12), transparent 30%),
+        radial-gradient(circle at top right, rgba(16, 124, 16, 0.08), transparent 28%),
+        linear-gradient(180deg, #f8fbfe 0%, #ffffff 100%);
+      font-family: "Segoe UI", "Segoe UI Variable", Tahoma, sans-serif;
+      line-height: 1.55;
+    }
+
+    body { padding: 28px; }
+
+    .page {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(215, 226, 237, 0.85);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+      padding: 28px 30px 22px;
+      background: linear-gradient(135deg, rgba(0, 120, 212, 0.08), rgba(16, 124, 16, 0.06));
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      width: 64px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      background: #fff;
+      border: 1px solid var(--border);
+    }
+
+    .logo img {
+      width: 42px;
+      height: 42px;
+      display: block;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 8px;
+      color: var(--azure-blue-strong);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3 { margin: 0; line-height: 1.15; }
+
+    h1 {
+      font-size: clamp(2rem, 3vw, 3rem);
+      color: var(--azure-blue-strong);
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 78ch;
+      font-size: 1rem;
+    }
+
+    .content {
+      padding: 26px 30px 32px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 20px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .section-title h2 {
+      font-size: 1.18rem;
+      color: var(--text);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--surface-soft);
+      color: var(--azure-blue-strong);
+      flex: 0 0 auto;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      border-radius: 16px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 14px 15px;
+      min-height: 84px;
+    }
+
+    .field input {
+      width: 100%;
+      margin-top: 8px;
+      border: 0;
+      border-bottom: 1px solid rgba(91, 100, 114, 0.55);
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      line-height: 1.35;
+      padding: 4px 0 6px;
+      outline: none;
+    }
+
+    .field input::placeholder {
+      color: rgba(91, 100, 114, 0.8);
+    }
+
+    .field input:focus {
+      border-bottom-color: var(--azure-blue);
+    }
+
+    .field strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--azure-blue-strong);
+    }
+
+    .line {
+      display: block;
+      min-height: 1.15em;
+      border-bottom: 1px solid rgba(91, 100, 114, 0.55);
+      margin-top: 10px;
+    }
+
+    .note-line {
+      display: block;
+      min-height: 1.25em;
+      border-bottom: 1px solid rgba(91, 100, 114, 0.5);
+      margin-top: 14px;
+    }
+
+    .columns {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .section-copy {
+      margin: 0 0 14px;
+      color: var(--muted);
+      max-width: 78ch;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    li + li { margin-top: 8px; }
+
+    .topic-list {
+      columns: 2;
+      column-gap: 24px;
+    }
+
+    .topic-list li {
+      break-inside: avoid;
+      margin: 0 0 9px;
+    }
+
+    .takeaways {
+      display: grid;
+      gap: 10px;
+    }
+
+    .takeaway {
+      display: grid;
+      grid-template-columns: 26px 1fr;
+      gap: 10px;
+      align-items: start;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fff, #f9fcff);
+      border: 1px solid var(--border);
+    }
+
+    .takeaway .dot {
+      width: 12px;
+      height: 12px;
+      margin-top: 5px;
+      border-radius: 999px;
+      background: var(--azure-blue);
+      box-shadow: 0 0 0 5px rgba(0, 120, 212, 0.12);
+    }
+
+    .takeaway.green .dot { background: var(--accent-green); box-shadow: 0 0 0 5px rgba(16, 124, 16, 0.12); }
+    .takeaway.orange .dot { background: var(--accent-orange); box-shadow: 0 0 0 5px rgba(217, 120, 0, 0.12); }
+    .takeaway.red .dot { background: var(--accent-red); box-shadow: 0 0 0 5px rgba(216, 59, 1, 0.12); }
+
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .topic-box {
+      padding: 14px 15px;
+      border-radius: 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      break-inside: avoid;
+    }
+
+    .topic-box strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--azure-blue-strong);
+      font-size: 0.98rem;
+    }
+
+    .topic-box p {
+      margin: 0;
+      color: var(--text);
+    }
+
+    .detail-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+    }
+
+    .detail-list li + li {
+      margin-top: 6px;
+    }
+
+    .page-break {
+      break-before: page;
+      page-break-before: always;
+    }
+
+    @page {
+      size: A4;
+      margin: 14mm;
+    }
+
+    @media print {
+      body {
+        padding: 0;
+        background: #fff;
+      }
+
+      .field input {
+        border-bottom-color: rgba(91, 100, 114, 0.75);
+      }
+
+      .page {
+        max-width: none;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        background: #fff;
+      }
+
+      .card,
+      .field,
+      .takeaway,
+      .topic-box {
+        break-inside: avoid;
+      }
+    }
+
+    @media (max-width: 960px) {
+      body { padding: 16px; }
+      .hero { grid-template-columns: 1fr; }
+      .field-grid,
+      .columns { grid-template-columns: 1fr 1fr; }
+      .topic-list { columns: 1; }
+    }
+
+    @media (max-width: 680px) {
+      .content,
+      .hero { padding-left: 18px; padding-right: 18px; }
+      .field-grid,
+      .columns { grid-template-columns: 1fr; }
+      .resource { flex-direction: column; }
+      .resource span:last-child { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="logo" aria-hidden="true">
+        <img src="../images/azure/10029-icon-service-Function-Apps.svg" alt="" />
+      </div>
+      <div>
+        <h1>Azure Function Apps Developer Workshop</h1>
+      </div>
+    </section>
+
+    <section class="content">
+      <div class="card">
+        <div class="section-title">
+          <span class="badge">1</span>
+          <h2>Session Details</h2>
+        </div>
+        <div class="field-grid">
+            <div class="field"><strong>Date</strong><input type="text" aria-label="Date" placeholder="Enter date" /></div>
+            <div class="field"><strong>Trainer</strong><input type="text" aria-label="Trainer" placeholder="Enter trainer name" /></div>
+            <div class="field"><strong>Customer</strong><input type="text" aria-label="Customer" placeholder="Enter customer name" /></div>
+            <div class="field"><strong>Language</strong><input type="text" aria-label="Language" placeholder="Enter language" /></div>
+        </div>
+      </div>
+
+      <div class="columns">
+        <section class="card">
+          <div class="section-title">
+            <span class="badge">2</span>
+            <h2>Workshop Coverage</h2>
+          </div>
+          <ul class="topic-list">
+            <li>Azure Functions Fundamentals</li>
+            <li>Function App Structure</li>
+            <li>Azure Functions Runtime Lifecycle Deep Dive</li>
+            <li>Choosing the Correct Azure Functions Hosting Plan</li>
+            <li>Azure Functions Flex Consumption Plan</li>
+            <li>Azure Functions Elastic Premium Plans</li>
+            <li>Azure App Service (Dedicated) Plans</li>
+            <li>Azure Functions on Azure Container Apps</li>
+            <li>Architecture</li>
+            <li>Security</li>
+            <li>Monitoring &amp; Observability</li>
+            <li>Deployment &amp; Lifecycle</li>
+            <li>Services Integration</li>
+            <li>Azure Event Grid Integration</li>
+            <li>Development Tools &amp; Management</li>
+            <li>Best Practices</li>
+            <li>Advanced Topics</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <div class="section-title">
+            <span class="badge">3</span>
+            <h2>Workshop Outcomes</h2>
+          </div>
+          <ul>
+            <li>Understand the Azure Functions execution model and the role of triggers and bindings.</li>
+            <li>Compare hosting options and pick the right plan for the workload.</li>
+            <li>Apply architecture, security, observability, and deployment practices to function-based solutions.</li>
+            <li>Use the language-specific path that matches the customer environment.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="card page-break">
+        <div class="section-title">
+          <span class="badge">4</span>
+          <h2>Core Platform Concepts</h2>
+        </div>
+        <p class="section-copy">The workshop starts with the platform model so the rest of the material has a common foundation. Azure Functions is an event-driven compute model where the platform manages infrastructure, while your code focuses on business logic.</p>
+        <div class="topic-grid">
+          <div class="topic-box">
+            <strong>Triggers and bindings</strong>
+            <p>Triggers start function execution. Bindings move data in and out of the function without forcing you to write plumbing code.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Function app structure</strong>
+            <p>A function app is the deployment and management boundary. Multiple functions can live together when they share the same runtime and lifecycle.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Serverless execution model</strong>
+            <p>The platform starts and scales the app based on events. That makes the execution path efficient, but it also means cold start, scale-out, and hosting behavior matter.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Language independence</strong>
+            <p>The workshop uses a shared conceptual model first, then maps the same ideas into whichever language lane the customer is using.</p>
+          </div>
+        </div>
+        <ul class="detail-list">
+          <li>Function apps are designed around events, not long-lived servers that you manage yourself.</li>
+          <li>Trigger choice affects both the shape of the code and the operational behavior of the solution.</li>
+          <li>Bindings reduce boilerplate and keep the sample code focused on the business action being performed.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <span class="badge">5</span>
+          <h2>Runtime and Hosting Decisions</h2>
+        </div>
+        <p class="section-copy">A major part of the workshop is choosing the correct hosting plan for the workload. The right answer depends on latency tolerance, network needs, execution duration, and how much operational control the customer wants.</p>
+        <div class="topic-grid">
+          <div class="topic-box">
+            <strong>Flex Consumption</strong>
+            <p>Best when scale-to-zero, per-request efficiency, and modern serverless behavior are the priority.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Elastic Premium</strong>
+            <p>Best when you need always-ready instances, better cold-start characteristics, and more consistent runtime behavior.</p>
+          </div>
+          <div class="topic-box">
+            <strong>App Service</strong>
+            <p>Best when the app already belongs in a dedicated App Service estate or the customer needs a more traditional hosting approach.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Azure Container Apps</strong>
+            <p>Best when Functions should run in a container-oriented platform with event-driven scaling and a broader cloud-native posture.</p>
+          </div>
+        </div>
+        <ul class="detail-list">
+          <li>Cold start tolerance is a major decision point for public-facing or latency-sensitive endpoints.</li>
+          <li>Dedicated and premium-style plans help when the customer needs more consistent performance or network integration.</li>
+          <li>The training compares plan choices against scale patterns, hosting limits, and cost expectations rather than treating plans as interchangeable.</li>
+        </ul>
+        <ul style="margin-top:14px;">
+          <li>Cold start behavior influences user experience and is a key selection factor.</li>
+          <li>Scale behavior matters when event volume can spike unpredictably.</li>
+          <li>Networking and isolation requirements often drive the plan choice as much as cost does.</li>
+          <li>Billing models differ significantly, so the same workload can have very different cost profiles across plans.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <span class="badge">6</span>
+          <h2>Architecture, Security, and Operations</h2>
+        </div>
+        <p class="section-copy">The training emphasizes production readiness. Function apps are rarely just about code; they are about the full system surrounding that code.</p>
+        <div class="topic-grid">
+          <div class="topic-box">
+            <strong>Architecture</strong>
+            <p>Use event-driven boundaries, keep functions focused, and use durable workflows when orchestration is needed.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Security</strong>
+            <p>Prefer managed identities, avoid hard-coded secrets, and apply least-privilege access and network boundaries.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Monitoring</strong>
+            <p>Use logs, traces, metrics, and alerts together so the customer can diagnose issues and verify health quickly.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Deployment</strong>
+            <p>Use infrastructure as code and safe rollout patterns so releases are repeatable and reversible.</p>
+          </div>
+        </div>
+        <ul class="detail-list">
+          <li>Event-driven boundaries help teams isolate business capabilities and keep change impact low.</li>
+          <li>Managed identity removes the need to ship secrets in app settings or source code.</li>
+          <li>Observability should be designed in from the start so troubleshooting does not depend on guesswork.</li>
+          <li>Deployment practices should support rollback, repeatability, and controlled promotion between environments.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <span class="badge">7</span>
+          <h2>Integration and Advanced Topics</h2>
+        </div>
+        <p class="section-copy">The later parts of the workshop broaden the discussion beyond the function app itself and show how Azure Functions fits into a larger application landscape.</p>
+        <div class="topic-grid">
+          <div class="topic-box">
+            <strong>Event Grid integration</strong>
+            <p>Event Grid provides a clean eventing backbone for many event-driven solutions and is a strong pairing with Functions for reactive workloads.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Development tools</strong>
+            <p>Use the platform tooling to inspect function apps, tune settings, and keep the development and operational workflow efficient.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Best practices</strong>
+            <p>Design for idempotency, resilience, cost efficiency, and operational simplicity from the start.</p>
+          </div>
+          <div class="topic-box">
+            <strong>Advanced scenarios</strong>
+            <p>Load testing, remote debugging, custom containers, scalability patterns, and cross-service orchestration show how far the platform can go.</p>
+          </div>
+        </div>
+        <div class="columns" style="margin-top:16px;">
+          <div class="card" style="background:var(--surface-alt);">
+            <div class="section-title">
+              <span class="badge">A</span>
+              <h2>Eventing and integration</h2>
+            </div>
+            <p class="section-copy">Azure Event Grid is used as the workshop example for event distribution and delivery reliability. The goal is to show how Functions reacts to incoming system events without polling or unnecessary coupling.</p>
+            <ul class="detail-list">
+              <li>Use event routing to decouple producers from consumers.</li>
+              <li>Design handlers to be idempotent because events can be retried.</li>
+              <li>Choose the trigger that best matches the source system and the desired operational model.</li>
+            </ul>
+          </div>
+          <div class="card" style="background:var(--surface-alt);">
+            <div class="section-title">
+              <span class="badge">B</span>
+              <h2>Operations and delivery</h2>
+            </div>
+            <p class="section-copy">The workshop closes the platform story by showing how to make releases and runtime operations predictable. This is where teams move from samples to something they can run repeatedly with confidence.</p>
+            <ul class="detail-list">
+              <li>Use deployment automation to reduce manual errors.</li>
+              <li>Instrument the app so you can detect failures quickly.</li>
+              <li>Keep the operational model simple enough for the customer to own after the training.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <div class="columns">
+        <section class="card">
+          <div class="section-title">
+            <span class="badge">8</span>
+            <h2>Key Takeaways</h2>
+          </div>
+          <div class="takeaways">
+            <div class="takeaway green"><span class="dot"></span><div><strong>Choose the hosting plan from the workload.</strong><br />Optimize for scale behavior, cold-start tolerance, networking, runtime limits, and billing before you pick a plan.</div></div>
+            <div class="takeaway orange"><span class="dot"></span><div><strong>Design for event-driven boundaries.</strong><br />Keep functions focused, let bindings do the plumbing, and use durable workflows when orchestration matters.</div></div>
+            <div class="takeaway red"><span class="dot"></span><div><strong>Make observability and security defaults.</strong><br />Instrument telemetry, lock down identities and secrets, and verify the deployment path early.</div></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">
+            <span class="badge">9</span>
+            <h2>Customer Discussion Prompts</h2>
+          </div>
+          <p class="section-copy">Use these as follow-up talking points during the session so the printed record captures the customer context and the decisions that were discussed.</p>
+          <ul class="detail-list">
+            <li>Which applications or services are the best candidates for event-driven Functions?</li>
+            <li>What hosting model best matches the customer’s latency, networking, and cost expectations?</li>
+            <li>Which language lane should the team use for the first production rollout?</li>
+            <li>What operational signals matter most for support, incident response, and SLA conversations?</li>
+            <li>What is the next concrete step after the workshop: prototype, pilot, or migration plan?</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Event Grid Integration · Azure Function Apps Workshop</title>
+  <meta name="description" content="Detailed Azure Event Grid integration guidance for Azure Functions, including reliability, trigger choices, and pricing samples." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="event-grid-integration">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><a href="services-integration.html">Services Integration</a><span class="sep">/</span><span>Azure Event Grid</span>
+    </nav>
+
+    <header class="hero">
+      <h1><img src="../images/azure/10215-icon-service-Event-Grid-Domains.svg" alt="" width="24" height="24" style="vertical-align:text-bottom;margin-right:8px;" />Azure Event Grid Integration</h1>
+      <p class="subtitle">Detailed guidance for integrating Azure Functions with Azure Event Grid for scalable event-driven development.</p>
+      <div class="badge-row"><span class="badge">Event-driven</span><span class="badge">Deep dive</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="event-grid" class="section-card reveal">
+          <h2>Azure Event Grid: Why It Matters</h2>
+          <p>
+            Azure Event Grid is a managed publish-subscribe event broker that integrates natively with Azure services,
+            custom apps, and webhooks. For Azure Functions, it is one of the fastest ways to build reactive, loosely
+            coupled systems that scale well and stay maintainable.
+          </p>
+
+          <h3>Key Benefits for Function Apps</h3>
+          <ul>
+            <li><strong>Near real-time reactions:</strong> Event Grid push delivery triggers Functions quickly when state changes occur.</li>
+            <li><strong>Advanced filtering:</strong> Route only relevant events using event type, subject prefix/suffix, and advanced filters.</li>
+            <li><strong>Fan-out delivery:</strong> One event can drive multiple handlers (Functions, webhooks, Event Hubs, Service Bus, and more).</li>
+            <li><strong>Reliable delivery:</strong> At-least-once delivery with retry policy, dead-lettering, and configurable TTL/attempt limits.</li>
+            <li><strong>CloudEvents alignment:</strong> CloudEvents 1.0 is the recommended schema format for interoperability.</li>
+          </ul>
+
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  SRC["<img src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Event Source"] --> TOPIC
+  PUB[Custom Publisher] --> TOPIC
+  TOPIC["<img src='../images/azure/10215-icon-service-Event-Grid-Domains.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Event Grid Topic"] --> SUB[Subscription + Filters]
+  SUB --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Azure Function\n(EventGridTrigger)"]
+  SUB --> SB["<img src='../images/azure/10836-icon-service-Azure-Service-Bus.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Service Bus"]
+  SUB --> EH["<img src='../images/azure/00039-icon-service-Event-Hubs.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Event Hubs"]
+  SUB --> DLQ[(Dead-letter Storage)]
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+  class SRC,PUB,TOPIC,SUB,FN azure;
+  class SB,EH,DLQ success;
+            </pre>
+          </div>
+        </section>
+
+        <section id="event-grid-capabilities" class="section-card reveal">
+          <h2>Current Capabilities</h2>
+          <p>
+            Event Grid includes classic push eventing for system/custom topics and also provides namespace capabilities
+            that support MQTT, pull delivery, and push delivery for HTTP event messaging scenarios.
+          </p>
+
+          <div class="table-wrap">
+            <table aria-label="Azure Event Grid capabilities relevant to Functions">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>What It Means for Azure Functions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Push delivery</strong></td>
+                  <td>Use Event Grid trigger for native validation and adaptive delivery rate matching.</td>
+                </tr>
+                <tr>
+                  <td><strong>Pull delivery (namespace topics)</strong></td>
+                  <td>Use when consumers need explicit control over when/how events are consumed.</td>
+                </tr>
+                <tr>
+                  <td><strong>CloudEvents 1.0</strong></td>
+                  <td>Preferred event format for interoperable event contracts across systems.</td>
+                </tr>
+                <tr>
+                  <td><strong>Batching</strong></td>
+                  <td>Can improve throughput for handlers that can process batches within delivery constraints.</td>
+                </tr>
+                <tr>
+                  <td><strong>Advanced filtering</strong></td>
+                  <td>Prevents unnecessary function invocations and reduces downstream load/cost.</td>
+                </tr>
+                <tr>
+                  <td><strong>Dead-lettering</strong></td>
+                  <td>Preserve undelivered events in Storage for replay and incident recovery.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="event-grid-vs-blob" class="section-card reveal">
+          <h2>Azure Blob Trigger vs Event Grid Trigger</h2>
+          <p>Choose based on latency, routing control, and operational requirements.</p>
+          <div class="callout"><strong>Flex Consumption note:</strong> if your Function App runs on <strong>Flex Consumption</strong>, Blob Storage triggers must use the <strong>Event Grid source</strong>. Classic polling Blob trigger mode is not supported on Flex.</div>
+          <div class="table-wrap">
+            <table aria-label="Blob trigger versus Event Grid trigger for storage events">
+              <thead>
+                <tr>
+                  <th>Decision Factor</th>
+                  <th>Blob Trigger</th>
+                  <th>Event Grid Trigger</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Setup simplicity</strong></td>
+                  <td>Simpler for straightforward blob processing.</td>
+                  <td>More setup: subscription, endpoint, optional filters and dead-lettering.</td>
+                </tr>
+                <tr>
+                  <td><strong>Latency profile</strong></td>
+                  <td>Generally slower due to polling/scan behavior.</td>
+                  <td>Near real-time push delivery when events occur.</td>
+                </tr>
+                <tr>
+                  <td><strong>Routing and fan-out</strong></td>
+                  <td>Limited routing flexibility.</td>
+                  <td>Strong filtering and fan-out to many handlers.</td>
+                </tr>
+                <tr>
+                  <td><strong>Event metadata</strong></td>
+                  <td>Function-centric context.</td>
+                  <td>Richer event envelope for event-driven integrations.</td>
+                </tr>
+                <tr>
+                  <td><strong>Cost model</strong></td>
+                  <td>Function and storage operation driven.</td>
+                  <td>Operation-based Event Grid billing plus Function execution cost.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout"><strong>Rule of thumb:</strong> choose Event Grid when low latency, selective routing, or multi-subscriber fan-out is important. Use Blob trigger for simple single-consumer workflows.</div>
+        </section>
+
+        <section id="delivery-reliability" class="section-card reveal">
+          <h2>Delivery, Retry, and Reliability</h2>
+          <p>
+            Event Grid uses at-least-once delivery. Handlers must be idempotent because duplicates and out-of-order
+            events are possible under retry conditions.
+          </p>
+
+          <h3>Operational Facts to Design Around</h3>
+          <ul>
+            <li><strong>Default retry window:</strong> up to 24 hours with exponential backoff.</li>
+            <li><strong>Retry controls:</strong> configurable maximum attempts and event time-to-live (TTL).</li>
+            <li><strong>Dead-lettering:</strong> highly recommended for production subscriptions.</li>
+            <li><strong>Success status codes:</strong> 200-204 are considered successful delivery acknowledgements.</li>
+            <li><strong>No ordering guarantee:</strong> consumer logic must tolerate event reordering.</li>
+          </ul>
+
+          <h3>Production Reliability Checklist</h3>
+          <ul>
+            <li>Implement idempotency keys using event id and subject where appropriate.</li>
+            <li>Store processing state for deduplication in business-critical handlers.</li>
+            <li>Configure dead-letter storage and monitor that container.</li>
+            <li>Alert on rising dead-letter counts and repeated delivery failures.</li>
+            <li>Set retry TTL and attempt limits based on business SLA and recovery windows.</li>
+          </ul>
+        </section>
+
+        <section id="implementation-pattern" class="section-card reveal">
+          <h2>Recommended Integration Pattern with Azure Functions</h2>
+          <ol>
+            <li>Publish domain events from source systems or use system topics for Azure resource events.</li>
+            <li>Create event subscriptions with filters so only relevant events invoke the function.</li>
+            <li>Use <strong>EventGridTrigger</strong> where possible for automatic endpoint validation and rate matching.</li>
+            <li>Use HTTP-trigger webhook mode only when required by your auth model or endpoint constraints.</li>
+            <li>Add dead-lettering and telemetry before production go-live.</li>
+          </ol>
+
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TD
+  E[Event Published] --> F{Filter Match?}
+  F -->|No| DROP[Ignored]
+  F -->|Yes| D[Deliver to Function]
+  D --> OK{2xx in 30 sec?}
+  OK -->|Yes| DONE[Processed]
+  OK -->|No| RETRY[Retry Policy]
+  RETRY --> LIMIT{TTL or Max Attempts Reached?}
+  LIMIT -->|No| D
+  LIMIT -->|Yes| DL[(Dead-letter Blob)]
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+  classDef warn fill:#fff7e6,stroke:#f59e0b,stroke-width:2,color:#3b2f0a;
+  class E,F,D,RETRY,LIMIT azure;
+  class DONE,DROP success;
+  class OK,DL warn;
+            </pre>
+          </div>
+        </section>
+
+        <section id="cost-planning" class="section-card reveal">
+          <h2>Cost Planning Notes (Current Model)</h2>
+          <p>
+            Event Grid billing is operation-based and differs by tier. Keep numbers synchronized with the official
+            pricing page because free quotas and regional rates can change.
+          </p>
+          <ul>
+            <li><strong>Basic tier:</strong> pay per million operations, with a smaller monthly free allowance.</li>
+            <li><strong>Standard (namespace) tier:</strong> includes throughput-unit pricing plus operation-based pricing for event/MQTT operations, with larger free operation allowances.</li>
+            <li><strong>Architecture impact:</strong> filtering early and reducing unnecessary fan-out lowers cost and downstream compute usage.</li>
+          </ul>
+          <h3>Pricing Samples (USD List Price Example)</h3>
+          <p>
+            The following examples use the public pricing page values currently shown for Event Grid:
+            Basic operations at $0.60 per million (100,000 free/month), Standard event operations at $0.60 per million
+            (1,000,000 free/month), Standard MQTT operations at $1.00 per million (1,000,000 free/month), and
+            throughput units at $0.04 per unit-hour.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Event Grid pricing sample estimates">
+              <thead>
+                <tr>
+                  <th>Scenario</th>
+                  <th>Sample Usage</th>
+                  <th>Estimated Cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Basic tier operations</strong></td>
+                  <td>2.5M operations/month</td>
+                  <td>(2.5M - 0.1M free) / 1M x $0.60 = <strong>$1.44/month</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Standard event operations</strong></td>
+                  <td>3.0M event operations/month</td>
+                  <td>(3.0M - 1.0M free) / 1M x $0.60 = <strong>$1.20/month</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Standard MQTT operations</strong></td>
+                  <td>4.0M MQTT operations/month</td>
+                  <td>(4.0M - 1.0M free) / 1M x $1.00 = <strong>$3.00/month</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Standard throughput units</strong></td>
+                  <td>2 throughput units running 24x7 for 730 hours</td>
+                  <td>2 x 730 x $0.04 = <strong>$58.40/month</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <em>Example combined Standard estimate:</em> $1.20 (event ops) + $3.00 (MQTT ops) + $58.40 (throughput units)
+            = <strong>$62.60/month</strong> before taxes and any regional/contract adjustments.
+          </p>
+          <p>
+            <strong>Reference:</strong>
+            <a href="https://azure.microsoft.com/pricing/details/event-grid/" target="_blank" rel="noopener noreferrer">Azure Event Grid pricing</a>
+          </p>
+        </section>
+
+        <section id="references" class="section-card reveal">
+          <h2>References</h2>
+          <ul>
+            <li><a href="https://learn.microsoft.com/azure/event-grid/overview" target="_blank" rel="noopener noreferrer">Event Grid overview</a></li>
+            <li><a href="https://learn.microsoft.com/azure/event-grid/handler-functions" target="_blank" rel="noopener noreferrer">Use Azure Functions as Event Grid handler</a></li>
+            <li><a href="https://learn.microsoft.com/azure/event-grid/delivery-and-retry" target="_blank" rel="noopener noreferrer">Delivery and retry behavior</a></li>
+            <li><a href="https://learn.microsoft.com/azure/event-grid/event-schema" target="_blank" rel="noopener noreferrer">Event schema and CloudEvents guidance</a></li>
+            <li><a href="https://learn.microsoft.com/azure/azure-functions/functions-bindings-storage-blob-trigger" target="_blank" rel="noopener noreferrer">Azure Blob trigger for Functions (includes Flex Consumption note)</a></li>
+            <li><a href="https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan" target="_blank" rel="noopener noreferrer">Azure Functions Flex Consumption plan (trigger considerations)</a></li>
+            <li><a href="https://learn.microsoft.com/azure/azure-functions/functions-event-grid-blob-trigger" target="_blank" rel="noopener noreferrer">Tutorial: event-based Blob trigger using Event Grid</a></li>
+          </ul>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="services-integration.html"><small>Previous</small><strong>&larr; Services Integration</strong></a>
+          <a class="next" href="development-tools.html"><small>Next</small><strong>Development Tools &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#event-grid"><img src="../images/azure/10215-icon-service-Event-Grid-Domains.svg" alt="" width="12" height="12" style="vertical-align:middle;margin-right:6px;" />Azure Event Grid</a>
+        <a href="#event-grid-capabilities">Capabilities</a>
+        <a href="#event-grid-vs-blob">Blob vs Event Grid</a>
+        <a href="#delivery-reliability">Delivery and Retry</a>
+        <a href="#implementation-pattern">Implementation Pattern</a>
+        <a href="#cost-planning">Cost Planning</a>
+        <a href="#references">References</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

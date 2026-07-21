@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App Service Plans &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="A deep dive into the Azure App Service (Dedicated) hosting plans for Functions — current Free, Shared, Basic, Premium v3, Premium v4, and Isolated v2 / v4 tiers with cores, memory, storage, and the latest East US pricing." />
+
+  <!-- Apply saved theme before first paint to avoid a flash. -->
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      } else {
+        document.documentElement.setAttribute("data-theme",
+          window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+
+  <!-- App Service content is colour-coded blue throughout, matching the hosting legend. -->
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="app-service-plans">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span>
+      <span>Topics</span><span class="sep">/</span>
+      <span>App Service Plans</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Azure App Service (Dedicated) Plans</h1>
+      <p class="subtitle">
+        App Service plans give function apps fixed, VM-style dedicated capacity with full control over the
+        SKU. This page covers the <strong>current generation</strong> of tiers &mdash; Free, Shared, Basic,
+        <strong>Premium v3</strong>, the new <strong>Premium v4</strong>, and the
+        <strong>Isolated v2 / v4</strong> environment plans &mdash; with cores, memory, storage, and the
+        latest East US pricing.
+      </p>
+      <div class="audience">
+        <span>Cloud Architects</span>
+        <span>Platform Engineers</span>
+        <span>Azure Developers</span>
+      </div>
+      <div class="legend" aria-label="Plan color legend">
+        <div class="legend-item"><span class="swatch appservice"></span> App Service (Dedicated)</div>
+      </div>
+      <p class="calc-pricing-note" style="margin-top:14px;">
+        Prices on this page are <strong>East US, pay-as-you-go</strong> list rates captured from the
+        official <a href="https://azure.microsoft.com/pricing/details/app-service/windows/" target="_blank" rel="noopener noreferrer">App Service (Windows)</a>
+        and <a href="https://azure.microsoft.com/pricing/details/app-service/linux/" target="_blank" rel="noopener noreferrer">App Service (Linux)</a>
+        pricing pages. They are estimates only and change over time and by region &mdash; always confirm against the live pricing pages.
+      </p>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+
+        <section id="overview" class="card">
+          <h2>What an App Service Plan Is</h2>
+          <p>
+            An <strong>App Service plan</strong> (also called the <strong>Dedicated</strong> hosting option)
+            runs your function app on a fixed set of virtual machines that you choose and pay for, whether or
+            not your functions are executing. It is the right fit when you <strong>already operate App Service
+            web apps</strong> and want to co-host functions on the same plan, need <strong>predictable
+            fixed-cost capacity</strong>, or depend on App Service features such as deployment slots and
+            Always On.
+          </p>
+          <div class="callout">
+            <strong>P, not EP:</strong> Dedicated SKUs start with <strong>&ldquo;P&rdquo;</strong>
+            (<code>P1v3</code>, <code>P0v4</code>) or <strong>&ldquo;B&rdquo;</strong> / <strong>&ldquo;I&rdquo;</strong>.
+            They do <em>not</em> scale elastically like the <a href="elastic-premium-plans.html">Elastic Premium</a>
+            (<code>EP1</code>&hellip;) SKUs &mdash; they scale on a fixed instance count via manual or
+            autoscale rules.
+          </div>
+          <ul>
+            <li><strong>Fixed VM workers</strong> &mdash; you pick the SKU and instance count.</li>
+            <li><strong>Predictable flat cost</strong> &mdash; billed per instance/hour regardless of execution volume.</li>
+            <li><strong>Full SKU control</strong> &mdash; from shared cores up to 64 vCPU / 256 GB.</li>
+            <li><strong>Co-host web + function apps</strong> on the same plan.</li>
+            <li><strong>Always On, deployment slots, custom domains, autoscale</strong> on higher tiers.</li>
+            <li><strong>Savings plan &amp; reservations</strong> on Premium v3 / v4 and Isolated tiers.</li>
+          </ul>
+        </section>
+
+        <section id="tier-families" class="card">
+          <h2>Current Tier Families</h2>
+          <p>
+            The current App Service line-up has shifted. <strong>Premium v3</strong> and the newer
+            <strong>Premium v4</strong> are the recommended production tiers, while <strong>Standard</strong>
+            and <strong>Premium v2</strong> are now treated as <strong>previous-generation</strong> plans for
+            existing customers. The legacy <strong>v2</strong> Premium tier from older slides should be read as
+            superseded by <strong>v3 / v4</strong>.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="App Service tier families and status">
+              <thead>
+                <tr>
+                  <th>Tier</th>
+                  <th>Purpose</th>
+                  <th>Autoscale</th>
+                  <th>Zone Redundancy</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Free (F1)</td>
+                  <td>Trials, learning</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>Current (Preview on Windows)</td>
+                </tr>
+                <tr>
+                  <td>Shared (D1)</td>
+                  <td>Trials, light dev</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>Current (Windows)</td>
+                </tr>
+                <tr>
+                  <td>Basic (B1&ndash;B3)</td>
+                  <td>Low-traffic dev/test</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>Current</td>
+                </tr>
+                <tr>
+                  <td>Standard (S1&ndash;S3)</td>
+                  <td>General production</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-scale">Previous generation</span></td>
+                </tr>
+                <tr>
+                  <td>Premium v2 (P1v2&ndash;P3v2)</td>
+                  <td>Production</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-scale">Previous generation</span></td>
+                </tr>
+                <tr>
+                  <td>Premium v3 (P0v3&ndash;P5mv3)</td>
+                  <td>Modern production</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Current</span></td>
+                </tr>
+                <tr>
+                  <td>Premium v4 (P0v4&ndash;P5mv4)</td>
+                  <td>Latest production</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Current (newest)</span></td>
+                </tr>
+                <tr>
+                  <td>Isolated v2 (I1v2&ndash;I6v2)</td>
+                  <td>Single-tenant ASE</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Current</span></td>
+                </tr>
+                <tr>
+                  <td>Isolated v4</td>
+                  <td>Latest single-tenant ASE</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-scale">Rolling out by region</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Note:</em> Isolated v4 pricing is not yet published in every region, and its savings plan /
+            reserved-instance options are expected around <strong>1 July 2027</strong>. Standard and Premium v2
+            remain available to <strong>existing customers</strong> via the App Service previous-generation
+            pricing pages.
+          </p>
+        </section>
+
+        <section id="free-shared" class="card">
+          <h2>Free &amp; Shared Plans</h2>
+          <p>
+            The Free and Shared plans are intended for <strong>trials, experimentation, and learning</strong>.
+            They have <strong>no SLA</strong>, are metered per app, and are <strong>not supported for
+            production</strong> workloads. Compute is shared and capped by a daily CPU-minute quota.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="App Service Free and Shared plan specifications and pricing">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>Compute</th>
+                  <th>Memory</th>
+                  <th>Storage</th>
+                  <th>Price (East US)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>F1 (Free)</strong></td>
+                  <td>Shared &mdash; 60 CPU min/day</td>
+                  <td>1 GB</td>
+                  <td>1 GB</td>
+                  <td>$0</td>
+                </tr>
+                <tr>
+                  <td><strong>D1 (Shared)</strong></td>
+                  <td>Shared &mdash; 240 CPU min/day</td>
+                  <td>1 GB</td>
+                  <td>1 GB</td>
+                  <td>$9.49 / month per app</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Note:</em> Free and Shared plans do <strong>not</strong> support custom-domain SSL, Always On,
+            autoscale, or VNet integration. On Linux only the <strong>F1 Free</strong> tier is offered;
+            <strong>D1 Shared</strong> is a Windows-only tier.
+          </p>
+        </section>
+
+        <section id="basic" class="card">
+          <h2>Basic Plan (B1 &ndash; B3)</h2>
+          <p>
+            The Basic tier targets workloads with <strong>low traffic</strong> that do not need advanced
+            autoscale or traffic management. Pricing depends on instance size and count. <strong>Savings plan
+            and reserved instances are not available</strong> on Basic. Linux is billed at a notably lower rate
+            than Windows for the same size.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="App Service Basic plan specifications and pricing">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>vCPU</th>
+                  <th>Memory</th>
+                  <th>Storage</th>
+                  <th>Windows / month</th>
+                  <th>Linux / month</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>B1</strong></td>
+                  <td>1</td>
+                  <td>1.75 GB</td>
+                  <td>10 GB</td>
+                  <td>$54.75</td>
+                  <td>$13.14</td>
+                </tr>
+                <tr>
+                  <td><strong>B2</strong></td>
+                  <td>2</td>
+                  <td>3.5 GB</td>
+                  <td>10 GB</td>
+                  <td>$109.50</td>
+                  <td>$25.55</td>
+                </tr>
+                <tr>
+                  <td><strong>B3</strong></td>
+                  <td>4</td>
+                  <td>7 GB</td>
+                  <td>10 GB</td>
+                  <td>$219.00</td>
+                  <td>$51.10</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="premium-v3" class="card">
+          <h2>Premium v3 Plan (P0v3 &ndash; P5mv3)</h2>
+          <p>
+            Premium v3 is a modern, multi-tenant production tier with high performance, autoscale, and
+            availability-zone support. The <strong>&ldquo;m&rdquo;</strong> SKUs are
+            <strong>memory-optimized</strong> &mdash; more RAM per vCPU. All Premium v3 sizes include
+            <strong>250 GB</strong> of storage and are eligible for the Azure savings plan and reservations.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="App Service Premium v3 plan specifications and pricing">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>vCPU</th>
+                  <th>Memory</th>
+                  <th>Storage</th>
+                  <th>Windows / month</th>
+                  <th>Linux / month</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>P0v3</strong></td>
+                  <td>1</td>
+                  <td>4 GB</td>
+                  <td>250 GB</td>
+                  <td>$120.45</td>
+                  <td>$62.05</td>
+                </tr>
+                <tr>
+                  <td><strong>P1v3</strong></td>
+                  <td>2</td>
+                  <td>8 GB</td>
+                  <td>250 GB</td>
+                  <td>$240.90</td>
+                  <td>$124.10</td>
+                </tr>
+                <tr>
+                  <td><strong>P1mv3</strong></td>
+                  <td>2</td>
+                  <td>16 GB</td>
+                  <td>250 GB</td>
+                  <td>$265.72</td>
+                  <td>$148.92</td>
+                </tr>
+                <tr>
+                  <td><strong>P2v3</strong></td>
+                  <td>4</td>
+                  <td>16 GB</td>
+                  <td>250 GB</td>
+                  <td>$481.80</td>
+                  <td>$248.20</td>
+                </tr>
+                <tr>
+                  <td><strong>P2mv3</strong></td>
+                  <td>4</td>
+                  <td>32 GB</td>
+                  <td>250 GB</td>
+                  <td>$531.44</td>
+                  <td>$297.84</td>
+                </tr>
+                <tr>
+                  <td><strong>P3v3</strong></td>
+                  <td>8</td>
+                  <td>32 GB</td>
+                  <td>250 GB</td>
+                  <td>$963.60</td>
+                  <td>$496.40</td>
+                </tr>
+                <tr>
+                  <td><strong>P3mv3</strong></td>
+                  <td>8</td>
+                  <td>64 GB</td>
+                  <td>250 GB</td>
+                  <td>$1,062.88</td>
+                  <td>$595.68</td>
+                </tr>
+                <tr>
+                  <td><strong>P4mv3</strong></td>
+                  <td>16</td>
+                  <td>128 GB</td>
+                  <td>250 GB</td>
+                  <td>$2,125.76</td>
+                  <td>$1,191.36</td>
+                </tr>
+                <tr>
+                  <td><strong>P5mv3</strong></td>
+                  <td>32</td>
+                  <td>256 GB</td>
+                  <td>250 GB</td>
+                  <td>$4,251.52</td>
+                  <td>$2,382.72</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="premium-v4" class="card">
+          <h2>Premium v4 Plan (P0v4 &ndash; P5mv4)</h2>
+          <p>
+            Premium v4 is the <strong>newest generation</strong> of the Dedicated Premium tier, running on the
+            latest Azure hardware with built-in network isolation and enhanced compliance. For comparable
+            sizes it generally lists at a <strong>lower price than Premium v3</strong>, making it the default
+            choice for new dedicated deployments where it is available. Memory-optimized
+            <strong>&ldquo;m&rdquo;</strong> SKUs offer more RAM per vCPU.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="App Service Premium v4 plan specifications and pricing">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>vCPU</th>
+                  <th>Memory</th>
+                  <th>Storage</th>
+                  <th>Windows / month</th>
+                  <th>Linux / month</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>P0v4</strong></td>
+                  <td>1</td>
+                  <td>4 GB</td>
+                  <td>250 GB</td>
+                  <td>$99.28</td>
+                  <td>$65.55</td>
+                </tr>
+                <tr>
+                  <td><strong>P1v4</strong></td>
+                  <td>2</td>
+                  <td>8 GB</td>
+                  <td>250 GB</td>
+                  <td>$198.56</td>
+                  <td>$131.40</td>
+                </tr>
+                <tr>
+                  <td><strong>P1mv4</strong></td>
+                  <td>2</td>
+                  <td>16 GB</td>
+                  <td>250 GB</td>
+                  <td>$234.33</td>
+                  <td>$166.44</td>
+                </tr>
+                <tr>
+                  <td><strong>P2v4</strong></td>
+                  <td>4</td>
+                  <td>16 GB</td>
+                  <td>250 GB</td>
+                  <td>$397.12</td>
+                  <td>$262.07</td>
+                </tr>
+                <tr>
+                  <td><strong>P2mv4</strong></td>
+                  <td>4</td>
+                  <td>32 GB</td>
+                  <td>250 GB</td>
+                  <td>$467.93</td>
+                  <td>$333.61</td>
+                </tr>
+                <tr>
+                  <td><strong>P3v4</strong></td>
+                  <td>8</td>
+                  <td>32 GB</td>
+                  <td>250 GB</td>
+                  <td>$793.51</td>
+                  <td>$524.14</td>
+                </tr>
+                <tr>
+                  <td><strong>P3mv4</strong></td>
+                  <td>8</td>
+                  <td>64 GB</td>
+                  <td>250 GB</td>
+                  <td>$935.86</td>
+                  <td>$667.22</td>
+                </tr>
+                <tr>
+                  <td><strong>P4mv4</strong></td>
+                  <td>16</td>
+                  <td>128 GB</td>
+                  <td>250 GB</td>
+                  <td>$1,871.72</td>
+                  <td>$1,334.44</td>
+                </tr>
+                <tr>
+                  <td><strong>P5mv4</strong></td>
+                  <td>32</td>
+                  <td>256 GB</td>
+                  <td>250 GB</td>
+                  <td>$3,743.44</td>
+                  <td>$2,668.15</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="isolated-v2" class="card">
+          <h2>Isolated v2 Plan (App Service Environment)</h2>
+          <p>
+            The Isolated tiers run inside an <strong>App Service Environment (ASE)</strong> &mdash; a
+            <strong>single-tenant</strong> deployment of App Service injected into <em>your</em> virtual
+            network. Use it for regulatory isolation, dedicated hardware, full network containment, and
+            scale up to <strong>100 instances</strong>. All Isolated v2 sizes include <strong>1 TB</strong> of
+            storage. A newer <strong>Isolated v4</strong> generation is rolling out by region.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="App Service Isolated v2 plan specifications and pricing">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>vCPU</th>
+                  <th>Memory</th>
+                  <th>Storage</th>
+                  <th>Windows / month</th>
+                  <th>Linux / month</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>I1v2</strong></td>
+                  <td>2</td>
+                  <td>8 GB</td>
+                  <td>1 TB</td>
+                  <td>$410.26</td>
+                  <td>$292.73</td>
+                </tr>
+                <tr>
+                  <td><strong>I1mv2</strong></td>
+                  <td>2</td>
+                  <td>16 GB</td>
+                  <td>1 TB</td>
+                  <td>$489.83</td>
+                  <td>$372.30</td>
+                </tr>
+                <tr>
+                  <td><strong>I2v2</strong></td>
+                  <td>4</td>
+                  <td>16 GB</td>
+                  <td>1 TB</td>
+                  <td>$820.52</td>
+                  <td>$585.46</td>
+                </tr>
+                <tr>
+                  <td><strong>I2mv2</strong></td>
+                  <td>4</td>
+                  <td>32 GB</td>
+                  <td>1 TB</td>
+                  <td>$978.93</td>
+                  <td>$743.87</td>
+                </tr>
+                <tr>
+                  <td><strong>I3v2</strong></td>
+                  <td>8</td>
+                  <td>32 GB</td>
+                  <td>1 TB</td>
+                  <td>$1,641.04</td>
+                  <td>$1,170.92</td>
+                </tr>
+                <tr>
+                  <td><strong>I3mv2</strong></td>
+                  <td>8</td>
+                  <td>64 GB</td>
+                  <td>1 TB</td>
+                  <td>$1,957.86</td>
+                  <td>$1,487.74</td>
+                </tr>
+                <tr>
+                  <td><strong>I4v2</strong></td>
+                  <td>16</td>
+                  <td>64 GB</td>
+                  <td>1 TB</td>
+                  <td>$3,282.08</td>
+                  <td>$2,341.84</td>
+                </tr>
+                <tr>
+                  <td><strong>I4mv2</strong></td>
+                  <td>16</td>
+                  <td>128 GB</td>
+                  <td>1 TB</td>
+                  <td>$3,915.72</td>
+                  <td>$2,975.48</td>
+                </tr>
+                <tr>
+                  <td><strong>I5v2</strong></td>
+                  <td>32</td>
+                  <td>128 GB</td>
+                  <td>1 TB</td>
+                  <td>$6,564.16</td>
+                  <td>$4,683.68</td>
+                </tr>
+                <tr>
+                  <td><strong>I5mv2</strong></td>
+                  <td>32</td>
+                  <td>256 GB</td>
+                  <td>1 TB</td>
+                  <td>$7,832.17</td>
+                  <td>$5,951.69</td>
+                </tr>
+                <tr>
+                  <td><strong>I6v2</strong></td>
+                  <td>64</td>
+                  <td>256 GB</td>
+                  <td>1 TB</td>
+                  <td>$13,128.32</td>
+                  <td>$9,367.36</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>See also:</em> the <a href="hosting-plans.html#app-service-environment">App Service Environment</a>
+            section on the Hosting Plans page for when single-tenant isolation is the deciding factor.
+          </p>
+        </section>
+
+        <section id="when-to-use" class="card">
+          <h2>When to Choose App Service</h2>
+          <div class="cheat">
+            <article class="cheat-item">
+              <h3>Choose App Service when&hellip;</h3>
+              <p>You already run App Service web apps and want to co-host functions, need predictable fixed-cost capacity, or depend on slots and Always On.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Prefer Premium v4 for new plans</h3>
+              <p>It runs on the latest hardware and generally lists below Premium v3 for the same size &mdash; the default for new dedicated deployments where available.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Pick &ldquo;m&rdquo; SKUs for memory</h3>
+              <p>Memory-optimized sizes (P1mv3, P2mv4&hellip;) give more RAM per vCPU for caching, in-memory processing, or large runtimes.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Go Isolated only for isolation</h3>
+              <p>Isolated v2 / v4 (ASE) is single-tenant and the priciest tier &mdash; reach for it when regulatory isolation or full VNet containment is a hard requirement.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Linux is cheaper</h3>
+              <p>For the same size, Linux lists well below Windows on Basic and Premium &mdash; prefer Linux unless you have a Windows-only dependency.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Commit to save</h3>
+              <p>Premium v3 / v4 and Isolated tiers support the Azure savings plan and reservations (Basic does not) for substantial discounts on steady workloads.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Prefer Elastic Premium for elasticity</h3>
+              <p>If you need serverless-style scale-out with no cold start rather than fixed VMs, use <a href="elastic-premium-plans.html">Elastic Premium</a> instead.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Mind &ldquo;previous generation&rdquo;</h3>
+              <p>Standard and Premium v2 are legacy for existing customers &mdash; new plans should target Premium v3 / v4.</p>
+            </article>
+          </div>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="elastic-premium-plans.html"><small>Previous</small><strong>&larr; Elastic Premium Plans</strong></a>
+          <a class="next" href="azure-container-apps.html"><small>Next</small><strong>Azure Container Apps &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#overview">What It Is</a>
+        <a href="#tier-families">Tier Families</a>
+        <a href="#free-shared">Free &amp; Shared</a>
+        <a href="#basic">Basic (B1&ndash;B3)</a>
+        <a href="#premium-v3">Premium v3</a>
+        <a href="#premium-v4">Premium v4</a>
+        <a href="#isolated-v2">Isolated v2 (ASE)</a>
+        <a href="#when-to-use">When to Choose</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

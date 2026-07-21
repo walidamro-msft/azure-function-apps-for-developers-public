@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Observe Azure Functions with Application Insights: telemetry, distributed tracing, metrics, alerts, and diagnostics." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="monitoring">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Monitoring</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Monitoring &amp; Observability</h1>
+      <p class="subtitle">You cannot operate what you cannot see. Instrument every function app with telemetry, tracing, and alerts from day one.</p>
+      <div class="badge-row"><span class="badge">Language-agnostic</span><span class="badge">Application Insights</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="telemetry" class="section-card reveal">
+          <h2>Telemetry Pipeline</h2>
+          <p>Functions emit logs, metrics, and traces to Application Insights, where you query and alert on them.</p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+    FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"] --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+    AI --> LA["<img src='../images/azure/00009-icon-service-Log-Analytics-Workspaces.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Log Analytics"]
+    LA --> KQL[KQL Queries]
+    LA --> AL[Alerts]
+    LA --> WB[Workbooks / Dashboards]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+    class FN,AI,LA azure;
+    class KQL,AL,WB success;
+            </pre>
+          </div>
+        </section>
+
+        <section id="what-to-track" class="section-card reveal">
+          <h2>What to Track</h2>
+          <ul>
+            <li><strong>Performance:</strong> invocation duration (p50/p95/p99), cold-start frequency, and dependency latency.</li>
+            <li><strong>Reliability:</strong> failure rate, exceptions, retries, and dead-letter counts.</li>
+            <li><strong>Scale:</strong> instance count, concurrency, and queue backlog.</li>
+            <li><strong>Cost signals:</strong> execution count and GB-seconds trends.</li>
+          </ul>
+        </section>
+
+        <section id="tracing" class="section-card reveal">
+          <h2>Distributed Tracing</h2>
+          <ul>
+            <li>Enable end-to-end correlation so a single request can be followed across functions and services.</li>
+            <li>Add custom properties (tenant, operation, correlation IDs) to make telemetry queryable.</li>
+            <li>Use the application map to spot bottlenecks and failing dependencies.</li>
+          </ul>
+        </section>
+
+        <section id="alerts" class="section-card reveal">
+          <h2>Alerts &amp; Operations</h2>
+          <ul>
+            <li>Alert on symptoms users feel: latency SLO breaches and elevated failure rates.</li>
+            <li>Avoid noisy alerts &mdash; tune thresholds and use dynamic baselines.</li>
+            <li>Route alerts to action groups (email, Teams, webhook, PagerDuty).</li>
+          </ul>
+        </section>
+
+        <section id="portal-monitoring-tools" class="section-card reveal">
+          <h2>Azure Portal Monitoring Tools</h2>
+          <p>
+            The Monitoring menu in the Azure portal gives you multiple lenses for troubleshooting and operating
+            function apps. Each option serves a different stage of incident response and performance analysis.
+          </p>
+
+          <h3 id="portal-alerts">Alerts</h3>
+          <ul>
+            <li><strong>When to use:</strong> You need proactive notifications for failures, latency spikes, or resource pressure.</li>
+            <li><strong>Best for:</strong> On-call paging, automated runbooks, and SLO/SLA breach detection.</li>
+          </ul>
+
+          <h3 id="portal-metrics">Metrics</h3>
+          <ul>
+            <li><strong>When to use:</strong> You want trend charts over time for executions, failures, duration, and throughput.</li>
+            <li><strong>Best for:</strong> Baseline analysis, capacity planning, and metric-based alerts.</li>
+          </ul>
+
+          <h3 id="portal-health-check">Health Check</h3>
+          <ul>
+            <li><strong>When to use:</strong> You need instance-level readiness detection via a health endpoint (for example <code>/health</code>).</li>
+            <li><strong>Best for:</strong> Premium/App Service hosting where unhealthy instances should be routed out quickly.</li>
+          </ul>
+
+          <h3 id="portal-app-insights">Application Insights</h3>
+          <p>
+            Application Insights is your primary APM surface for deep diagnostics. Use each option based on the
+            question you need to answer.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Application Insights options and when to use each">
+              <thead>
+                <tr>
+                  <th>Option</th>
+                  <th>When to Use</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Overview</strong></td>
+                  <td>Quick service health checks across traffic, failures, and dependency status.</td>
+                </tr>
+                <tr>
+                  <td><strong>Live Metrics</strong></td>
+                  <td>Real-time incident triage during active outages or rollout verification.</td>
+                </tr>
+                <tr>
+                  <td><strong>Failures</strong></td>
+                  <td>Identify top failing operations, exception patterns, and recent regressions.</td>
+                </tr>
+                <tr>
+                  <td><strong>Performance</strong></td>
+                  <td>Find slow functions/dependencies and investigate latency percentiles.</td>
+                </tr>
+                <tr>
+                  <td><strong>Application Map</strong></td>
+                  <td>Visualize service dependencies and isolate the component causing cascaded failures.</td>
+                </tr>
+                <tr>
+                  <td><strong>Availability</strong></td>
+                  <td>Run synthetic tests for endpoint uptime and user-journey checks from multiple regions.</td>
+                </tr>
+                <tr>
+                  <td><strong>Logs (Analytics)</strong></td>
+                  <td>Run KQL for root-cause analysis, telemetry correlation, and custom investigations.</td>
+                </tr>
+                <tr>
+                  <td><strong>Workbooks</strong></td>
+                  <td>Create curated dashboards for platform and application operations.</td>
+                </tr>
+                <tr>
+                  <td><strong>Smart Detection</strong></td>
+                  <td>Surface anomalies automatically when static thresholds are difficult to tune.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="portal-logs">Logs</h3>
+          <ul>
+            <li><strong>When to use:</strong> You need deep evidence across requests, traces, exceptions, and dependencies.</li>
+            <li><strong>Best for:</strong> Root-cause analysis and post-incident forensics with KQL.</li>
+          </ul>
+
+          <h3 id="portal-diagnostic-settings">Diagnostic Settings</h3>
+          <ul>
+            <li><strong>When to use:</strong> You need to export logs/metrics to Log Analytics, Storage, or Event Hubs.</li>
+            <li><strong>Best for:</strong> Compliance retention, SIEM pipelines, and centralized enterprise observability.</li>
+          </ul>
+
+          <h3 id="portal-app-service-logs">App Service Logs</h3>
+          <ul>
+            <li><strong>When to use:</strong> You are troubleshooting host-level web/server logging behavior.</li>
+            <li><strong>Best for:</strong> Short-term platform diagnostics alongside runtime telemetry.</li>
+          </ul>
+
+          <h3 id="portal-log-stream">Log Stream</h3>
+          <ul>
+            <li><strong>When to use:</strong> You need immediate log feedback while testing triggers or validating deployments.</li>
+            <li><strong>Best for:</strong> Live debugging before moving into deeper analytics queries.</li>
+          </ul>
+
+          <h3 id="portal-grafana">Dashboards with Grafana (Preview)</h3>
+          <ul>
+            <li><strong>When to use:</strong> You want richer visual dashboards or shared NOC-style observability views.</li>
+            <li><strong>Best for:</strong> Multi-source visualization and executive/operational KPI dashboards.</li>
+          </ul>
+
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="security.html"><small>Previous</small><strong>&larr; Security</strong></a>
+          <a class="next" href="deployment.html"><small>Next</small><strong>Deployment &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#telemetry">Telemetry Pipeline</a>
+        <a href="#what-to-track">What to Track</a>
+        <a href="#tracing">Distributed Tracing</a>
+        <a href="#alerts">Alerts &amp; Operations</a>
+        <a href="#portal-monitoring-tools">Azure Portal Monitoring Tools</a>
+        <a href="#portal-alerts" style="padding-left:18px;">Alerts</a>
+        <a href="#portal-metrics" style="padding-left:18px;">Metrics</a>
+        <a href="#portal-health-check" style="padding-left:18px;">Health Check</a>
+        <a href="#portal-app-insights" style="padding-left:18px;">Application Insights</a>
+        <a href="#portal-logs" style="padding-left:18px;">Logs</a>
+        <a href="#portal-diagnostic-settings" style="padding-left:18px;">Diagnostic Settings</a>
+        <a href="#portal-app-service-logs" style="padding-left:18px;">App Service Logs</a>
+        <a href="#portal-log-stream" style="padding-left:18px;">Log Stream</a>
+        <a href="#portal-grafana" style="padding-left:18px;">Dashboards with Grafana</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

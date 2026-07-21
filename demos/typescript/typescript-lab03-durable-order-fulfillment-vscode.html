@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 03: Durable Order Fulfillment (VS Code)</title>
+  <meta name="description" content="Step-by-step VS Code lab for TypeScript Azure Functions: Durable Order Fulfillment." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body data-root="../.." data-active="typescript">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../languages/typescript.html">Languages</a><span class="sep">/</span><a href="index.html">TypeScript Demo Labs</a><span class="sep">/</span><span>Lab 03</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Lab 03: Durable Order Fulfillment (VS Code)</h1>
+      <p class="subtitle">Build this TypeScript Azure Functions scenario entirely from <strong>Visual Studio Code</strong> using a repeatable learner-first workflow.</p>
+      <div class="badge-row"><span class="badge">VS Code</span><span class="badge">Node.js v4 + TypeScript</span><span class="badge">Durable Functions</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="prerequisites" class="section-card reveal">
+          <h2>Required Downloads and Tools</h2>
+          <ul>
+            <li>Visual Studio Code: <a href="https://code.visualstudio.com/download">Download VS Code</a>.</li>
+            <li>Azure Functions extension: <a href="https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azurefunctions">ms-azuretools.vscode-azurefunctions</a>.</li>
+            <li>Azure Functions Core Tools v4: <a href="https://learn.microsoft.com/azure/azure-functions/functions-run-local#install-the-azure-functions-core-tools">Install guide</a>.</li>
+            <li>Azure account with permission to deploy Function Apps.</li>
+          </ul>
+          <p><strong>Lab policy:</strong> VS Code only. No other IDE is used in this walkthrough.</p>
+        </section>
+
+        <section id="step1" class="section-card reveal">
+          <h2>Step 1: Create the Project in VS Code</h2>
+          <ol>
+            <li>Open VS Code and run <strong>Azure Functions: Create New Project...</strong> from the command palette.</li>
+            <li>Choose a local folder and project name for this lab.</li>
+            <li>Select the TypeScript runtime option and create an initial trigger template.</li>
+            <li>Open the generated project in VS Code.</li>
+          </ol>
+          <pre class="code">node --version
+func --version
+
+func init MyFunctionApp --worker-runtime node --language typescript
+cd MyFunctionApp
+npm install</pre>
+        </section>
+        <section id="step2" class="section-card reveal">
+          <h2>Step 2: Implement the Lab Scenario</h2>
+          <p>Add a durable starter and orchestrator implementation:</p>
+          <pre class="code" data-lang="typescript">import * as df from "durable-functions";
+import { app } from "@azure/functions";
+
+app.http("OrderOrchestrator_HttpStart", {
+  methods: ["POST"],
+  authLevel: "function",
+  handler: async (req, context) =&gt; {
+    const client = df.getClient(context);
+    const instanceId = await client.startNew("OrderOrchestrator");
+    return client.createCheckStatusResponse(req, instanceId);
+  }
+});
+
+df.app.orchestration("OrderOrchestrator", function* (context) {
+  yield context.df.callActivity("ValidateOrder");
+  yield context.df.callActivity("ReserveInventory");
+  yield context.df.callActivity("ChargePayment");
+  return "Completed";
+});</pre>
+          <p><strong>Outcome:</strong> durable workflow starts from HTTP and can be monitored via status endpoints.</p>
+        </section>
+
+        <section id="step3" class="section-card reveal">
+          <h2>Step 3: Run and Debug Locally in VS Code</h2>
+          <ol>
+            <li>Press <strong>F5</strong> to start the Functions host and attach debugger.</li>
+            <li>Use the generated local endpoint or trigger source to execute the function.</li>
+            <li>Set breakpoints and verify logs in the integrated terminal.</li>
+          </ol>
+          <pre class="code"># Optional terminal fallback
+func start</pre>
+        </section>
+
+        <section id="step4" class="section-card reveal">
+          <h2>Step 4: Deploy from VS Code</h2>
+          <ol>
+            <li>Open the Azure extension in VS Code and sign in if needed.</li>
+            <li>Select the workspace function project and choose <strong>Deploy to Function App</strong>.</li>
+            <li>Select an existing Function App or create a new one with runtime-compatible settings.</li>
+            <li>After deployment completes, use <strong>Browse Website</strong> for validation.</li>
+          </ol>
+        </section>
+
+        <section id="step5" class="section-card reveal">
+          <h2>Step 5: Validate in Azure</h2>
+          <ol>
+            <li>Invoke the deployed function endpoint or trigger source.</li>
+            <li>Confirm expected success output and expected behavior for invalid inputs.</li>
+            <li>Review logs from Function App monitoring and Application Insights.</li>
+          </ol>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="typescript-lab02-timer-daily-report-vscode.html"><small>Previous</small><strong>&larr; Lab 02</strong></a>
+          <a class="next" href="typescript-lab04-eventgrid-blob-processor-vscode.html"><small>Next</small><strong>Lab 04 &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#prerequisites">Required Downloads and Tools</a>
+        <a href="#step1">Step 1: Create the Project</a>
+        <a href="#step2">Step 2: Implement the Scenario</a>
+        <a href="#step3">Step 3: Run and Debug</a>
+        <a href="#step4">Step 4: Deploy from VS Code</a>
+        <a href="#step5">Step 5: Validate in Azure</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
+

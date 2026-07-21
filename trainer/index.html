@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trainer Hub · Azure Function Apps Workshop</title>
+  <meta name="description" content="Trainer-only workshop resources: invite template, facilitation notes, and repository links." />
+
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      } else {
+        document.documentElement.setAttribute("data-theme",
+          window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      }
+    })();
+  </script>
+
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="trainer">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Workshop Home</a><span class="sep">/</span>
+      <span>Trainer Hub</span>
+    </nav>
+
+    <header class="hero reveal">
+      <h1>Trainer Hub</h1>
+      <p class="subtitle">
+        Private trainer-facing content for planning and facilitating sessions.
+        Keep this page out of student-facing navigation.
+      </p>
+      <div class="audience">
+        <span>Trainers</span>
+        <span>Facilitators</span>
+        <span>Workshop Owners</span>
+      </div>
+    </header>
+
+    <section class="section-card reveal" id="invite-template">
+      <h2>Attendee Invite Body (Copy/Paste)</h2>
+      <p>Use this in your calendar invite or email to set expectations clearly.</p>
+      <pre class="code" aria-label="Workshop invite body template">Azure Functions Developer Workshop
+
+You are invited to a hands-on Azure Functions workshop focused on building event-driven cloud applications.
+
+What we will cover:
+- Azure Functions fundamentals: triggers, bindings, execution model, and function app structure
+- Runtime lifecycle: cold starts, warm execution path, scaling behavior, and billing mechanics
+- Hosting plan selection: Flex Consumption, Elastic Premium, App Service, and Azure Container Apps
+- Architecture and design patterns for event-driven systems
+- Security best practices: managed identities, secrets, RBAC, and network boundaries
+- Observability and operations: Application Insights, metrics, logs, and alerts
+- Deployment and CI/CD practices for reliable releases
+- Services integration with Azure Event Grid
+- Language-specific developer paths: .NET, Java, Python, JavaScript, TypeScript, PowerShell, and Go
+
+Who should attend:
+- Cloud architects, platform engineers, application developers, and DevOps engineers
+
+Prerequisites:
+- Basic Azure knowledge
+- Familiarity with one programming language
+- Azure subscription access for hands-on labs (recommended)
+
+Outcome:
+By the end of this workshop, attendees will be able to choose the right hosting model, design secure and observable function-based solutions, and build/deploy production-ready Azure Functions applications.</pre>
+    </section>
+
+    <section class="section-card reveal" id="trainer-links">
+      <h2>Trainer Repositories and Resources</h2>
+      <p>Use these links for trainer preparation, demos, and facilitation workflows.</p>
+      <ul>
+        <li><strong>Workshop repository (GitHub):</strong> <a href="https://github.com/walidamro-msft/azure-function-apps-for-developers" target="_blank" rel="noopener noreferrer">azure-function-apps-for-developers</a></li>
+        <li><strong>Demo catalog:</strong> <a href="../demos/README.md">Workshop demos README</a></li>
+        <li><strong>.NET demo labs index:</strong> <a href="../demos/dotnet/index.html">.NET demo labs</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card reveal" id="facilitation-notes">
+      <h2>Facilitation Notes</h2>
+      <ul>
+        <li>Run the workshop homepage from <a href="../index.html">Workshop Home</a> when presenting to students.</li>
+        <li>Use this Trainer Hub for organizer-only content such as invite text and internal links.</li>
+        <li>If publishing publicly, host this page in a private site or internal environment for stronger separation.</li>
+      </ul>
+    </section>
+
+    <section class="section-card reveal" id="training-record">
+      <h2>Attendee Training Record</h2>
+      <p>A print-ready handout for attendees to keep after the session. Update the HTML, then print it to PDF from the browser.</p>
+      <ul>
+        <li><a href="attendee-training-record.html">Open the training record page</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card reveal" id="detailed-guide">
+      <h2>Detailed Training Guide</h2>
+      <p>A longer companion page for trainers or attendees who want deeper explanations, discussion prompts, and a fuller workshop flow.</p>
+      <ul>
+        <li><a href="detailed-training-guide.html">Open the detailed guide</a></li>
+      </ul>
+    </section>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

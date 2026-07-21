@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Container Apps &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="A deep dive into hosting Azure Functions on Azure Container Apps — the Consumption and Dedicated workload profiles, KEDA event-driven scaling, scale-to-zero, the vCPU-second / GiB-second billing model, and current pricing." />
+
+  <!-- Apply saved theme before first paint to avoid a flash. -->
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      } else {
+        document.documentElement.setAttribute("data-theme",
+          window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+
+  <!-- Azure Container Apps content is colour-coded purple throughout, matching the hosting legend. -->
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="azure-container-apps">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span>
+      <span>Topics</span><span class="sep">/</span>
+      <span>Azure Container Apps</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Azure Functions on Azure Container Apps</h1>
+      <p class="subtitle">
+        Azure Container Apps (ACA) is a fully managed, serverless container platform. Hosting your
+        functions here lets them run as containers alongside microservices, with
+        <strong>KEDA event-driven scaling</strong>, scale-to-zero, Dapr, and a choice of
+        <strong>Consumption</strong> or <strong>Dedicated</strong> workload profiles &mdash; all billed by
+        the vCPU-second and GiB-second.
+      </p>
+      <div class="audience">
+        <span>Cloud Architects</span>
+        <span>Platform Engineers</span>
+        <span>Container Developers</span>
+      </div>
+      <div class="legend" aria-label="Plan color legend">
+        <div class="legend-item"><span class="swatch aca"></span> Azure Container Apps</div>
+      </div>
+      <p class="calc-pricing-note" style="margin-top:14px;">
+        Prices on this page are <strong>East US, pay-as-you-go</strong> list rates captured from the
+        official <a href="https://azure.microsoft.com/pricing/details/container-apps/" target="_blank" rel="noopener noreferrer">Azure Container Apps pricing</a>
+        page and the <a href="https://learn.microsoft.com/azure/container-apps/billing" target="_blank" rel="noopener noreferrer">Container Apps billing documentation</a>.
+        They are estimates only and change over time and by region &mdash; always confirm against the live pricing page.
+      </p>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+
+        <section id="overview" class="card">
+          <h2>What Azure Container Apps Is</h2>
+          <p>
+            <strong>Azure Container Apps</strong> is a serverless platform for running containerized apps,
+            microservices, and jobs without managing the underlying Kubernetes. It is built on Kubernetes,
+            <strong>KEDA</strong> (event-driven autoscaling), <strong>Dapr</strong> (microservice building
+            blocks), and <strong>Envoy</strong> (ingress). You can run Azure Functions on ACA when you want
+            your functions packaged as containers and co-located with other services in the same
+            environment.
+          </p>
+          <div class="callout">
+            <strong>When functions belong on ACA:</strong> choose this option when your functions are part
+            of a larger <strong>containerized microservice system</strong>, need custom containers or
+            sidecars, or must share an environment, networking, and Dapr components with non-Functions
+            workloads. For pure function workloads, <a href="flex-consumption-plans.html">Flex Consumption</a>
+            or <a href="elastic-premium-plans.html">Elastic Premium</a> are usually simpler.
+          </div>
+          <ul>
+            <li><strong>Serverless containers</strong> &mdash; bring any container image; no cluster to manage.</li>
+            <li><strong>KEDA scaling</strong> &mdash; scale on HTTP traffic, events, or custom metrics.</li>
+            <li><strong>Scale to zero</strong> &mdash; Consumption replicas can drop to zero when idle.</li>
+            <li><strong>Dapr integration</strong> &mdash; service invocation, pub/sub, state, and bindings.</li>
+            <li><strong>Two plan types</strong> &mdash; Consumption (serverless) and Dedicated (reserved hardware).</li>
+            <li><strong>Jobs &amp; sessions</strong> &mdash; run finite tasks and secure dynamic code sessions.</li>
+            <li><strong>Serverless GPU</strong> &mdash; scale-to-zero GPUs for inference and ML.</li>
+          </ul>
+        </section>
+
+        <section id="plan-types" class="card">
+          <h2>Consumption vs. Dedicated</h2>
+          <p>
+            An ACA environment uses <strong>workload profiles</strong>. Every environment includes a default
+            <strong>Consumption</strong> profile; you can add <strong>Dedicated</strong> profiles for
+            reserved hardware. Different apps in the same environment can use different plans.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Azure Container Apps plan types">
+              <thead>
+                <tr>
+                  <th>Aspect</th>
+                  <th>Consumption</th>
+                  <th>Dedicated</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Compute model</td>
+                  <td>Serverless, per-replica</td>
+                  <td>Reserved nodes (workload profiles)</td>
+                </tr>
+                <tr>
+                  <td>Scale to zero</td>
+                  <td><span class="chip chip-cold">Yes</span></td>
+                  <td><span class="chip chip-success">No (node-based)</span></td>
+                </tr>
+                <tr>
+                  <td>Resource range</td>
+                  <td>0.25&ndash;4 vCPU, 0.5&ndash;8 GiB per replica</td>
+                  <td>4&ndash;96 vCPU, 16&ndash;384 GiB per node</td>
+                </tr>
+                <tr>
+                  <td>Isolation</td>
+                  <td>Shared serverless infrastructure</td>
+                  <td>Single-tenant dedicated pool</td>
+                </tr>
+                <tr>
+                  <td>Billing</td>
+                  <td>vCPU-s + GiB-s + requests</td>
+                  <td>Per-node vCPU/hour + memory/hour + management fee</td>
+                </tr>
+                <tr>
+                  <td>Best for</td>
+                  <td>Bursty, unpredictable, idle-heavy workloads</td>
+                  <td>Steady workloads, large sizes, GPU, single tenancy</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="consumption-billing" class="card">
+          <h2>Consumption Plan Billing</h2>
+          <p>
+            The Consumption plan is billed by the second for the resources each running replica is
+            allocated, plus a per-request charge. Replicas are billed at the <strong>active</strong> rate
+            while running, or a reduced <strong>idle</strong> rate when scaled to the configured minimum and
+            not doing work. Scaled to zero, you pay nothing.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Azure Container Apps Consumption plan pricing (East US, pay-as-you-go)">
+              <thead>
+                <tr>
+                  <th>Meter</th>
+                  <th>Pay-as-you-go</th>
+                  <th>Savings plan (~17%)</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>vCPU &mdash; active</td>
+                  <td>$0.000024 / s</td>
+                  <td>$0.00001992 / s</td>
+                  <td>Per vCPU-second while the replica is active</td>
+                </tr>
+                <tr>
+                  <td>Memory &mdash; active</td>
+                  <td>$0.000003 / s</td>
+                  <td>$0.00000249 / s</td>
+                  <td>Per GiB-second while active</td>
+                </tr>
+                <tr>
+                  <td>vCPU &mdash; idle</td>
+                  <td>$0.000003 / s</td>
+                  <td>$0.00000249 / s</td>
+                  <td>Reduced rate at minimum replicas</td>
+                </tr>
+                <tr>
+                  <td>Memory &mdash; idle</td>
+                  <td>$0.000003 / s</td>
+                  <td>$0.00000249 / s</td>
+                  <td>Reduced rate at minimum replicas</td>
+                </tr>
+                <tr>
+                  <td>Requests</td>
+                  <td>$0.40 / million</td>
+                  <td>$0.332 / million</td>
+                  <td>Only external requests; health probes free</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout">
+            <strong>Monthly free grant:</strong> every subscription gets <strong>180,000 vCPU-seconds</strong>,
+            <strong>360,000 GiB-seconds</strong>, and <strong>2 million requests</strong> free each month on
+            the Consumption plan.
+          </div>
+          <p style="margin-top:10px;">
+            <em>Serverless GPU (Consumption):</em> NC&nbsp;T4&nbsp;v3 at <strong>$0.00009/s</strong> and
+            NC&nbsp;A100&nbsp;v4 at <strong>$0.000651/s</strong>, scaling to zero when idle.
+          </p>
+        </section>
+
+        <section id="dedicated-profiles" class="card">
+          <h2>Dedicated Workload Profiles</h2>
+          <p>
+            Dedicated profiles run on reserved, single-tenant nodes. You pick a profile size; multiple apps
+            can share a profile instance, and profiles scale out to more instances as demand grows. Billing
+            is per-node (vCPU/hour + memory/hour) plus a flat <strong>Dedicated plan management</strong> fee.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Azure Container Apps Dedicated workload profile sizes">
+              <thead>
+                <tr>
+                  <th>Classification</th>
+                  <th>Profiles</th>
+                  <th>vCPU range</th>
+                  <th>Memory range</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>General Purpose</td>
+                  <td>D4, D8, D16, D32</td>
+                  <td>4&ndash;32</td>
+                  <td>16&ndash;128 GiB</td>
+                </tr>
+                <tr>
+                  <td>Memory Optimized</td>
+                  <td>E4, E8, E16, E32</td>
+                  <td>4&ndash;32</td>
+                  <td>32&ndash;256 GiB</td>
+                </tr>
+                <tr>
+                  <td>GPU (A100)</td>
+                  <td>NC24-A100, NC48-A100, NC96-A100</td>
+                  <td>24&ndash;96</td>
+                  <td>220&ndash;880 GiB</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table aria-label="Azure Container Apps Dedicated plan pricing (East US, pay-as-you-go)">
+              <thead>
+                <tr>
+                  <th>Meter</th>
+                  <th>Pay-as-you-go</th>
+                  <th>Savings plan (~17%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Plan management</td>
+                  <td>$0.10 / hour</td>
+                  <td>$0.083 / hour</td>
+                </tr>
+                <tr>
+                  <td>vCPU</td>
+                  <td>$0.0571 / hour</td>
+                  <td>$0.04738 / hour</td>
+                </tr>
+                <tr>
+                  <td>Memory</td>
+                  <td>$0.0050 / GiB-hour</td>
+                  <td>$0.00414 / GiB-hour</td>
+                </tr>
+                <tr>
+                  <td>GPU</td>
+                  <td>$4.4076 / hour</td>
+                  <td>$3.65831 / hour</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout">
+            <strong>Flexible profile (preview):</strong> a newer option that bills like Consumption plus the
+            dedicated management fee, runs single-tenant, supports larger replica sizes, but
+            <strong>cannot scale to zero</strong> and needs at least a <code>/25</code> subnet.
+          </div>
+        </section>
+
+        <section id="scaling" class="card">
+          <h2>KEDA Event-Driven Scaling</h2>
+          <p>
+            ACA scales with <strong>KEDA</strong>, so your functions (and any other app) can scale on HTTP
+            concurrency, queue depth, event-hub lag, CPU/memory, cron schedules, or any of the many KEDA
+            scalers. This is conceptually similar to the Functions event-driven scaler, but applied at the
+            container-replica level.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Azure Container Apps scaling characteristics">
+              <thead>
+                <tr>
+                  <th>Characteristic</th>
+                  <th>Container Apps</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Scale to zero (Consumption)</td>
+                  <td><span class="chip chip-cold">Yes</span></td>
+                  <td>Min replicas 0 &mdash; no charge when idle</td>
+                </tr>
+                <tr>
+                  <td>Scale triggers</td>
+                  <td><span class="chip chip-scale">KEDA</span></td>
+                  <td>HTTP, events, queues, CPU/memory, cron, custom</td>
+                </tr>
+                <tr>
+                  <td>Idle billing</td>
+                  <td><span class="chip chip-success">Reduced</span></td>
+                  <td>Applies only when min replicas &gt; 0 and replica is idle</td>
+                </tr>
+                <tr>
+                  <td>Jobs</td>
+                  <td><span class="chip chip-success">Supported</span></td>
+                  <td>Finite executions billed at the active rate, start to finish</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="when-to-use" class="card">
+          <h2>When to Choose Azure Container Apps</h2>
+          <div class="cheat">
+            <article class="cheat-item">
+              <h3>Choose Container Apps when&hellip;</h3>
+              <p>Your functions are part of a containerized microservice system, need custom images or sidecars, or must share an environment, networking, and Dapr components with non-Functions services.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Prefer Flex Consumption when&hellip;</h3>
+              <p>You have a pure function workload and want the simplest serverless model with scale-to-zero &mdash; see <a href="flex-consumption-plans.html">Flex Consumption</a>.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Prefer Elastic Premium when&hellip;</h3>
+              <p>You want a managed Functions-first plan with a warm baseline and VNet access without owning the container lifecycle &mdash; see <a href="elastic-premium-plans.html">Elastic Premium</a>.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Pick the right profile</h3>
+              <p>Use the Consumption profile for bursty, idle-heavy work; switch to a Dedicated profile for steady load, very large sizes, GPU, or single-tenant isolation.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Mind the management fee</h3>
+              <p>Any Dedicated (or Flexible) profile adds a per-hour Dedicated plan management charge on top of compute &mdash; factor it in for small environments.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Lean on the free grant</h3>
+              <p>180,000 vCPU-s, 360,000 GiB-s, and 2M requests per month per subscription are free on Consumption &mdash; ideal for low-volume, event-driven services.</p>
+            </article>
+          </div>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="app-service-plans.html"><small>Previous</small><strong>&larr; App Service Plans</strong></a>
+          <a class="next" href="architecture.html"><small>Next</small><strong>Architecture &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#overview">What It Is</a>
+        <a href="#plan-types">Consumption vs. Dedicated</a>
+        <a href="#consumption-billing">Consumption Billing</a>
+        <a href="#dedicated-profiles">Dedicated Profiles</a>
+        <a href="#scaling">KEDA Scaling</a>
+        <a href="#when-to-use">When to Choose</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

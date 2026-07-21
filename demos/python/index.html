@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Python Demo Labs (VS Code) · Azure Function Apps Workshop</title>
+  <meta name="description" content="Guided Python Azure Functions demo labs using Visual Studio Code only." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <style>
+    #labs .card-grid { align-items: stretch; }
+    #labs .topic-card .tag { position: static; align-self: flex-start; margin: 0 0 10px; }
+    #labs .topic-card h3 { margin-top: 0; }
+    #labs .topic-card .more {
+      align-self: flex-start;
+      margin-top: 16px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--accent, var(--azure-blue));
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, var(--azure-blue)) 32%, transparent);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    #labs .topic-card:hover .more {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px color-mix(in srgb, var(--accent, var(--azure-blue)) 40%, transparent);
+    }
+  </style>
+</head>
+<body data-root="../.." data-active="python">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../languages/python.html">Languages</a><span class="sep">/</span><span>Python Demo Labs</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Python Demo Labs</h1>
+      <p class="subtitle">Four guided Azure Functions labs for <strong>Python</strong> delivered with a <strong>Visual Studio Code-only</strong> workflow.</p>
+      <div class="badge-row"><span class="badge">VS Code</span><span class="badge">Python v2 model</span><span class="badge">Hands-on Labs</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="overview" class="section-card reveal">
+          <h2>Lab Structure</h2>
+          <ul>
+            <li>All labs use Visual Studio Code only (no other IDE).</li>
+            <li>Each lab is learner-first: create code, run locally, deploy from VS Code.</li>
+            <li>Use Labs 01 through 04 in order for progressive complexity.</li>
+          </ul>
+        </section>
+
+        <section id="labs" class="section-card reveal">
+          <h2>Lab Catalog</h2>
+          <div class="card-grid">
+            <a class="topic-card" style="--accent:#0078d4" href="python-lab01-http-product-api-vscode.html">
+              <span class="tag">VS Code</span>
+              <h3>Lab 01: HTTP Product API</h3>
+              <p>Create and deploy a Python HTTP-triggered function.</p>
+              <span class="more">Start Lab</span>
+            </a>
+            <a class="topic-card" style="--accent:#107c10" href="python-lab02-timer-daily-report-vscode.html">
+              <span class="tag">VS Code</span>
+              <h3>Lab 02: Timer Daily Report</h3>
+              <p>Build a CRON-based scheduled Python function and publish from VS Code.</p>
+              <span class="more">Start Lab</span>
+            </a>
+            <a class="topic-card" style="--accent:#ff8c00" href="python-lab03-durable-order-fulfillment-vscode.html">
+              <span class="tag">VS Code</span>
+              <h3>Lab 03: Durable Order Fulfillment</h3>
+              <p>Implement a Python durable orchestration workflow with status endpoints.</p>
+              <span class="more">Start Lab</span>
+            </a>
+            <a class="topic-card" style="--accent:#8e44ad" href="python-lab04-eventgrid-blob-processor-vscode.html">
+              <span class="tag">VS Code</span>
+              <h3>Lab 04: Event Grid Blob Processor</h3>
+              <p>Process blob-created events through Event Grid routing and deployment.</p>
+              <span class="more">Start Lab</span>
+            </a>
+          </div>
+        </section>
+
+        <section id="baseline-prereqs" class="section-card reveal">
+          <h2>Baseline Prerequisites (All Labs)</h2>
+          <ul>
+            <li>Azure subscription with permission to create Function Apps and Storage Accounts.</li>
+            <li>Visual Studio Code and Azure Functions extension installed.</li>
+            <li>Azure Functions Core Tools v4 installed locally.</li>
+            <li>Azure CLI installed and signed in with <code>az login</code>.</li>
+          </ul>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="../../languages/python.html"><small>Back</small><strong>&larr; Python Language Page</strong></a>
+          <a class="next" href="python-lab01-http-product-api-vscode.html"><small>Start labs</small><strong>Lab 01 &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#overview">Lab Structure</a>
+        <a href="#labs">Lab Catalog</a>
+        <a href="#baseline-prereqs">Baseline Prerequisites</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

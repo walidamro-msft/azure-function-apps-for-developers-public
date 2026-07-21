@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 04 · Event Grid Blob Processor (VS 2026)</title>
+  <meta name="description" content="Step-by-step lab: create and deploy a .NET 10 isolated Event Grid Azure Function from Visual Studio 2026." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <link rel="stylesheet" href="../../assets/code-dotnet.css" />
+</head>
+<body data-root="../.." data-active="dotnet">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../languages/dotnet.html">Languages</a><span class="sep">/</span><a href="index.html">.NET Demo Labs</a><span class="sep">/</span><span>Lab 04</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Lab 04: Event Grid Blob Processor (VS 2026)</h1>
+      <p class="subtitle">Create an Event Grid-triggered function from scratch with <strong>.NET 10</strong> isolated worker and deploy from <strong>Visual Studio 2026</strong>.</p>
+      <div class="badge-row"><span class="badge">VS 2026</span><span class="badge">Event Grid</span><span class="badge">Blob Storage</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="prerequisites" class="section-card reveal">
+          <h2>Required Downloads and Tools</h2>
+          <ul>
+            <li>Visual Studio 2026: <a href="https://visualstudio.microsoft.com/downloads/">Download Visual Studio</a>.</li>
+            <li>Install <strong>Azure development</strong> workload: <a href="https://learn.microsoft.com/visualstudio/install/modify-visual-studio">Modify workloads</a>.</li>
+            <li>.NET 10 SDK: <a href="https://dotnet.microsoft.com/download/dotnet/10.0">Download .NET 10</a>.</li>
+            <li>Azure subscription with rights to create Function App, Storage Account, and Event Grid subscription.</li>
+          </ul>
+        </section>
+
+        <section id="activation" class="section-card reveal">
+          <h2>Azure Service Activation Notes (Event Grid)</h2>
+          <ol>
+            <li>In Azure portal, open <strong>Subscriptions</strong> -> your subscription -> <strong>Resource providers</strong>.</li>
+            <li>Ensure <strong>Microsoft.EventGrid</strong> is registered (status: Registered).</li>
+            <li>Ensure <strong>Microsoft.Storage</strong> is registered.</li>
+            <li>Create or reuse a Storage Account and Blob container to emit blob-created events.</li>
+          </ol>
+        </section>
+
+        <section id="step1" class="section-card reveal">
+          <h2>Step 1: Create a New Function App Project</h2>
+          <ol>
+            <li>Create new <strong>Azure Functions</strong> project in Visual Studio 2026.</li>
+            <li>Set <strong>Project name</strong> to <code>BlobCreatedProcessor</code> (or a naming standard used by your team).</li>
+            <li>In <strong>Additional information</strong>, set <strong>Functions worker</strong> to <strong>.NET 10.0 Isolated (Long Term Support)</strong>.</li>
+            <li>Set <strong>Function</strong> to <strong>Event Grid trigger</strong>.</li>
+            <li>Keep <strong>Use Azurite for runtime storage account (AzureWebJobsStorage)</strong> enabled and leave <strong>Enable container support</strong> disabled.</li>
+          </ol>
+        </section>
+
+        <section id="step2" class="section-card reveal">
+          <h2>Step 2: Verify Event Grid Extension Package</h2>
+          <p>Visual Studio usually adds the Event Grid extension package automatically when you choose <strong>Event Grid trigger</strong>. Verify that this package exists under <strong>Dependencies &gt; Packages</strong>:</p>
+          <ul>
+            <li><code>Microsoft.Azure.Functions.Worker.Extensions.EventGrid</code></li>
+          </ul>
+          <p>If it is missing, open <strong>Manage NuGet Packages</strong> and install it manually.</p>
+        </section>
+
+        <section id="step3" class="section-card reveal">
+          <h2>Step 3: Add Event Grid Trigger Function</h2>
+          <p>Create <strong>BlobCreatedProcessor.cs</strong> with this code:</p>
+          <pre class="code" data-lang="csharp">using Azure.Messaging;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Azure.Functions.Worker.Extensions.EventGrid;
+using Microsoft.Extensions.Logging;
+
+public class BlobCreatedProcessor
+{
+    private readonly ILogger _logger;
+
+    public BlobCreatedProcessor(ILoggerFactory loggerFactory)
+    {
+        _logger = loggerFactory.CreateLogger&lt;BlobCreatedProcessor&gt;();
+    }
+
+    [Function("BlobCreatedProcessor")]
+    public void Run([EventGridTrigger] CloudEvent cloudEvent)
+    {
+        _logger.LogInformation("Event type: {type}", cloudEvent.Type);
+        _logger.LogInformation("Event subject: {subject}", cloudEvent.Subject);
+        _logger.LogInformation("Event source: {source}", cloudEvent.Source);
+    }
+}</pre>
+        </section>
+
+        <section id="step4" class="section-card reveal">
+          <h2>Step 4: Deploy from Visual Studio 2026 (IDE Only)</h2>
+          <ol>
+            <li>Right-click project -> <strong>Publish</strong>.</li>
+            <li>Choose <strong>Azure Function App</strong>.</li>
+            <li>Create/select target Function App configured for .NET isolated.</li>
+            <li>Publish and confirm success.</li>
+          </ol>
+        </section>
+
+        <section id="step5" class="section-card reveal">
+          <h2>Step 5: Create Event Subscription in Azure Portal</h2>
+          <ol>
+            <li>Open the Storage Account in Azure portal.</li>
+            <li>Go to <strong>Events</strong> -> <strong>+ Event Subscription</strong>.</li>
+            <li>Complete all required fields on the <strong>Basics</strong> tab:
+              <ul>
+                <li><strong>Name</strong> (<strong>required</strong>): use <code>evsub-blobcreatedprocessor-blobcreated</code> (or your team naming standard, for example <code>evsub-&lt;storage&gt;-blobcreated</code>).</li>
+                <li><strong>Event Schema</strong>: choose <strong>Cloud Event Schema v1.0</strong> (matches the <code>CloudEvent</code> parameter used in this lab code).</li>
+                <li><strong>System Topic Name</strong> (<strong>required</strong>): use <code>st-&lt;storage-account-name&gt;-blob</code>.</li>
+                <li><strong>Filter to Event Types</strong> (<strong>required</strong>): select <strong>Blob Created</strong>.</li>
+                <li><strong>Endpoint Type</strong> (<strong>required</strong>): select <strong>Azure Function</strong>.</li>
+              </ul>
+            </li>
+            <li>After selecting <strong>Endpoint Type = Azure Function</strong>, choose the target <strong>Subscription</strong>, <strong>Function App</strong>, and <strong>Function</strong> = <strong>BlobCreatedProcessor</strong>.</li>
+            <li>Select <strong>Create</strong>.</li>
+          </ol>
+        </section>
+
+        <section id="step6" class="section-card reveal">
+          <h2>Step 6: Validate End-to-End</h2>
+          <ol>
+            <li>Upload a new blob into the configured container.</li>
+            <li>Open Function App monitoring/log stream.</li>
+            <li>Confirm the function logs the Event Grid message details.</li>
+          </ol>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="dotnet-lab03-durable-order-fulfillment-vs2026.html"><small>Previous</small><strong>&larr; Lab 03</strong></a>
+          <a class="next" href="dotnet-lab05-blob-trigger-input-output-vs2026.html"><small>Next lab</small><strong>Lab 05 &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#prerequisites">Required Downloads and Tools</a>
+        <a href="#activation">Azure Service Activation Notes</a>
+        <a href="#step1">Step 1: Create Project</a>
+        <a href="#step2">Step 2: Verify Event Grid Package</a>
+        <a href="#step3">Step 3: Add Trigger Function</a>
+        <a href="#step4">Step 4: Deploy from VS 2026</a>
+        <a href="#step5">Step 5: Create Event Subscription</a>
+        <a href="#step6">Step 6: Validate End-to-End</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

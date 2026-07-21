@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Development Tools &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Development and management tools for Azure Functions: Kudu console, file explorer, deployment diagnostics, CI/CD integration, and plan-specific tooling." />
+
+  <!-- Apply saved theme before first paint to avoid a flash. -->
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      } else {
+        document.documentElement.setAttribute("data-theme",
+          window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="development-tools">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span>
+      <span>Topics</span><span class="sep">/</span>
+      <span>Development Tools</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Development Tools &amp; Management</h1>
+      <p class="subtitle">
+        Manage, deploy, debug, and diagnose your function apps using built-in and external tools.
+        Tool availability depends on your hosting plan choice.
+      </p>
+      <div class="audience">
+        <span>Cloud Architects</span>
+        <span>Platform Engineers</span>
+        <span>DevOps Engineers</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="tools-overview" class="card">
+          <h2>Development Tools Overview</h2>
+          <p>
+            Different hosting plans offer varying levels of access to development and deployment tools.
+            The capabilities you have for managing, debugging, and deploying your function app depend on which
+            plan you select. This section covers the key development and management tools available on each tier.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Development tool availability by hosting plan">
+              <thead>
+                <tr>
+                  <th>Tool Category</th>
+                  <th>Consumption</th>
+                  <th>Flex Consumption</th>
+                  <th>Premium</th>
+                  <th>App Service</th>
+                  <th>ACA</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Kudu Console</strong></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Portal Diagnostics</strong></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Application Insights</strong></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Azure CLI / PowerShell</strong></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                </tr>
+                <tr>
+                  <td><strong>GitHub Actions / Azure DevOps</strong></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="kudu-management" class="card">
+          <h2>Kudu &ndash; Advanced Deployment &amp; Management Console</h2>
+          <p>
+            <strong>Kudu</strong> is the engine behind <strong>Source Control Management (SCM)</strong> in Azure App Service.
+            It provides a <strong>web-based deployment and diagnostic console</strong> that lets you manage deployments,
+            inspect logs, access files, configure environment variables, and run commands directly on your function app.
+            The Kudu console is accessed via <code>https://&lt;app-name&gt;.scm.azurewebsites.net</code>.
+          </p>
+          <p>
+            <em>Note:</em> Kudu is <strong>primarily available</strong> on <strong>App Service</strong> and
+            <strong>Premium</strong> plans. Serverless plans (Consumption, Flex Consumption) and Azure Container Apps
+            use different deployment mechanisms and do not expose the full Kudu interface.
+          </p>
+
+          <h3 style="margin-top:14px;">Kudu Capabilities</h3>
+          <div class="table-wrap">
+            <table aria-label="Kudu features and availability by hosting plan">
+              <thead>
+                <tr>
+                  <th>Feature</th>
+                  <th>Description</th>
+                  <th>Consumption</th>
+                  <th>Flex Consumption</th>
+                  <th>Premium</th>
+                  <th>App Service</th>
+                  <th>ACA</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Kudu Dashboard</strong></td>
+                  <td>Web console for deployment info, environment, and diagnostics</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Continuous Deployment (CI/CD)</strong></td>
+                  <td>Auto-deploy from GitHub, BitBucket, local Git, etc.</td>
+                  <td><span class="chip chip-cold">Limited</span></td>
+                  <td><span class="chip chip-cold">Limited</span></td>
+                  <td><span class="chip chip-success">Full</span></td>
+                  <td><span class="chip chip-success">Full</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                </tr>
+                <tr>
+                  <td><strong>File Explorer</strong></td>
+                  <td>Browse, upload, and download files in app directory</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Kudu Console</strong></td>
+                  <td>Web-based terminal to run commands and scripts</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                </tr>
+                <tr>
+                  <td><strong>WebJobs Management</strong></td>
+                  <td>View, add, and remove scheduled tasks and background jobs</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                </tr>
+                <tr>
+                  <td><strong>REST API</strong></td>
+                  <td>Programmatic access to deployment and diagnostic data</td>
+                  <td><span class="chip chip-cold">Limited</span></td>
+                  <td><span class="chip chip-cold">Limited</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Custom Deployment Scripts</strong></td>
+                  <td>Define custom deployment logic via .deployment file</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="margin-top:14px;">Common Kudu Use Cases on App Service &amp; Premium</h3>
+          <ul style="margin-top:10px;">
+            <li><strong>Troubleshooting deployments:</strong> View deployment logs, check for errors, and understand what went wrong.</li>
+            <li><strong>Inspecting files:</strong> Browse the live app directory, verify deployed files, and confirm configuration.</li>
+            <li><strong>Running diagnostics:</strong> Access diagnostic logs, process information, and performance counters.</li>
+            <li><strong>Direct file uploads:</strong> Upload patches, config overrides, or additional runtime components without re-deploying.</li>
+            <li><strong>Running ad-hoc scripts:</strong> Execute one-off commands, health checks, or database migrations directly on the instance.</li>
+            <li><strong>Environment inspection:</strong> Check environment variables, connection strings, and app settings active on the app.</li>
+          </ul>
+
+          <p style="margin-top:10px;">
+            <em>Access:</em> Kudu console is available at <code>https://&lt;app-name&gt;.scm.azurewebsites.net</code>
+            and requires the same credentials as the Azure Portal. For serverless or container-based deployments,
+            use <strong>Azure Portal diagnostics</strong>, <strong>Application Insights</strong>, or <strong>Log Analytics</strong>
+            for similar troubleshooting capabilities.
+          </p>
+
+          <p style="margin-top:10px;">
+            <em>Note (2024):</em> The Kudu open-source project was archived on GitHub in September 2024, but it
+            remains the active deployment engine for App Service and Premium plans. Microsoft continues to maintain
+            it as part of the App Service platform, though new features prioritize modern deployment methods like
+            <strong>Azure CLI</strong>, <strong>GitHub Actions</strong>, and <strong>Azure DevOps Pipelines</strong>.
+          </p>
+        </section>
+
+        <section id="environment-variables" class="card">
+          <h2>Environment Variables, App Settings, and Connection Strings</h2>
+          <p>
+            In Azure Functions, <strong>app settings are exposed as environment variables</strong> at runtime.
+            This is the primary way to configure behavior per environment (dev, test, prod) without changing code.
+            Settings are defined at the function app level, so all functions in the same app can read them.
+          </p>
+
+          <h3 style="margin-top:14px;">Why Environment Variables Matter in Function Apps</h3>
+          <ul style="margin-top:10px;">
+            <li><strong>Separation of code and config:</strong> Keep deployment-specific values out of source code and pipelines.</li>
+            <li><strong>Safer deployments:</strong> Promote the same code artifact across environments while only changing configuration.</li>
+            <li><strong>Runtime requirements:</strong> Core host settings (for example storage and runtime settings) are read from app settings.</li>
+            <li><strong>Operational flexibility:</strong> Update behavior quickly (timeouts, feature flags, endpoints) without a rebuild.</li>
+          </ul>
+
+          <p style="margin-top:10px;">
+            <em>Important:</em> Changing app settings usually restarts the function app. Plan configuration updates carefully,
+            especially on production workloads.
+          </p>
+
+          <h3 id="default-app-settings" style="margin-top:14px;">Default and Platform-Injected App Settings</h3>
+          <p>
+            Azure Functions automatically injects a set of well-known app settings when a function app is created or when
+            certain features are enabled. Understanding these defaults helps you configure deployments correctly and
+            avoids overwriting platform-required values by mistake.
+          </p>
+
+          <div class="table-wrap" style="margin-top:10px;">
+            <table aria-label="Default and platform-injected Azure Functions app settings">
+              <thead>
+                <tr>
+                  <th>Setting</th>
+                  <th>Typical Default / Example</th>
+                  <th>Purpose</th>
+                  <th>Plan / Scenario</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="4" style="background:var(--surface-2,#f4f6f8);font-weight:600;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;padding:6px 12px;">Core Runtime</td>
+                </tr>
+                <tr>
+                  <td><code>FUNCTIONS_EXTENSION_VERSION</code></td>
+                  <td><code>~4</code></td>
+                  <td>Controls the major Azure Functions host version. Use <code>~4</code> for the current supported line.</td>
+                  <td>All plans (except Flex, which manages this internally)</td>
+                </tr>
+                <tr>
+                  <td><code>FUNCTIONS_WORKER_RUNTIME</code></td>
+                  <td><code>node</code>, <code>dotnet-isolated</code>, <code>python</code>, <code>java</code>, <code>powershell</code>, <code>custom</code></td>
+                  <td>Selects the language worker. Must match the deployed application's runtime.</td>
+                  <td>All plans</td>
+                </tr>
+                <tr>
+                  <td><code>FUNCTIONS_WORKER_PROCESS_COUNT</code></td>
+                  <td><code>1</code> (max <code>10</code>)</td>
+                  <td>Number of language worker processes per host instance. Increase to handle CPU-bound parallel work.</td>
+                  <td>Premium, App Service</td>
+                </tr>
+                <tr>
+                  <td colspan="4" style="background:var(--surface-2,#f4f6f8);font-weight:600;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;padding:6px 12px;">Storage</td>
+                </tr>
+                <tr>
+                  <td><code>AzureWebJobsStorage</code></td>
+                  <td>storage account connection string</td>
+                  <td>Required host storage for triggers, distributed leases, and internal checkpointing. Most triggers depend on this.</td>
+                  <td>All plans (required unless replaced by identity-based equivalent)</td>
+                </tr>
+                <tr>
+                  <td><code>AzureWebJobsStorage__accountName</code></td>
+                  <td>storage account name</td>
+                  <td>Identity-based alternative to <code>AzureWebJobsStorage</code>. Uses double underscores for hierarchical config.</td>
+                  <td>All plans when using managed identity for storage</td>
+                </tr>
+                <tr>
+                  <td><code>WEBSITE_CONTENTAZUREFILECONNECTIONSTRING</code></td>
+                  <td>storage account connection string</td>
+                  <td>Azure Files share used for app content storage on Consumption plans.</td>
+                  <td>Consumption plan</td>
+                </tr>
+                <tr>
+                  <td><code>WEBSITE_CONTENTSHARE</code></td>
+                  <td>share name (auto-generated)</td>
+                  <td>Azure Files share name within the storage account. Auto-generated during provisioning.</td>
+                  <td>Consumption plan</td>
+                </tr>
+                <tr>
+                  <td colspan="4" style="background:var(--surface-2,#f4f6f8);font-weight:600;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;padding:6px 12px;">Application Insights &amp; Monitoring</td>
+                </tr>
+                <tr>
+                  <td><code>APPLICATIONINSIGHTS_CONNECTION_STRING</code></td>
+                  <td>App Insights connection string</td>
+                  <td>Routes telemetry to Application Insights. Preferred over the legacy instrumentation key.</td>
+                  <td>All plans (recommended)</td>
+                </tr>
+                <tr>
+                  <td><code>ApplicationInsightsAgent_EXTENSION_VERSION</code></td>
+                  <td><code>~3</code></td>
+                  <td>Enables the Application Insights auto-instrumentation agent. Injected automatically when App Insights is connected.</td>
+                  <td>All plans</td>
+                </tr>
+                <tr>
+                  <td><code>APPINSIGHTS_INSTRUMENTATIONKEY</code></td>
+                  <td>GUID instrumentation key</td>
+                  <td>Legacy telemetry routing key. Still functional but deprecated; use <code>APPLICATIONINSIGHTS_CONNECTION_STRING</code> instead.</td>
+                  <td>Legacy (avoid for new deployments)</td>
+                </tr>
+                <tr>
+                  <td><code>SCALE_CONTROLLER_LOGGING_ENABLED</code></td>
+                  <td><code>AppInsights:Verbose</code></td>
+                  <td>Emits scale controller decisions to Application Insights or blob storage. Useful for diagnosing unexpected scaling behavior.</td>
+                  <td>Consumption, Premium</td>
+                </tr>
+                <tr>
+                  <td colspan="4" style="background:var(--surface-2,#f4f6f8);font-weight:600;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;padding:6px 12px;">Deployment</td>
+                </tr>
+                <tr>
+                  <td><code>WEBSITE_RUN_FROM_PACKAGE</code></td>
+                  <td><code>1</code> or blob SAS URL</td>
+                  <td>Mounts the deployment package as a read-only file system. Improves cold-start performance and deployment atomicity. <code>1</code> uses the package uploaded via the deployment API; a URL points to a blob directly.</td>
+                  <td>Consumption, Premium, App Service</td>
+                </tr>
+                <tr>
+                  <td><code>SCM_DO_BUILD_DURING_DEPLOYMENT</code></td>
+                  <td><code>true</code></td>
+                  <td>Runs a build step (npm install, pip install, etc.) during Kudu-based deployments. Set to <code>false</code> when using pre-built artifacts.</td>
+                  <td>Premium, App Service (Kudu deployments)</td>
+                </tr>
+                <tr>
+                  <td colspan="4" style="background:var(--surface-2,#f4f6f8);font-weight:600;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;padding:6px 12px;">Custom Container</td>
+                </tr>
+                <tr>
+                  <td><code>DOCKER_REGISTRY_SERVER_URL</code></td>
+                  <td><code>https://&lt;acr-name&gt;.azurecr.io</code></td>
+                  <td>Container registry endpoint. Injected when the function app is configured with a custom container.</td>
+                  <td>Custom container (ACA, App Service)</td>
+                </tr>
+                <tr>
+                  <td><code>DOCKER_REGISTRY_SERVER_USERNAME</code></td>
+                  <td>registry username</td>
+                  <td>Registry credential username. Prefer managed identity + ACR pull role over username/password.</td>
+                  <td>Custom container (when not using managed identity)</td>
+                </tr>
+                <tr>
+                  <td><code>DOCKER_REGISTRY_SERVER_PASSWORD</code></td>
+                  <td>registry password / token</td>
+                  <td>Registry credential password. Store in Key Vault if credentials are required; prefer managed identity.</td>
+                  <td>Custom container (when not using managed identity)</td>
+                </tr>
+                <tr>
+                  <td><code>WEBSITES_ENABLE_APP_SERVICE_STORAGE</code></td>
+                  <td><code>false</code></td>
+                  <td>Disables App Service's persistent file share mount inside the container. Set to <code>false</code> so the container's own file system is used without interference.</td>
+                  <td>Custom container deployments</td>
+                </tr>
+                <tr>
+                  <td><code>WEBSITES_PORT</code></td>
+                  <td><code>80</code> or custom port</td>
+                  <td>Tells App Service which port the container listens on. Required when the container exposes a non-default port.</td>
+                  <td>Custom container deployments</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p style="margin-top:10px;">
+            <em>Note:</em> Platform-injected settings (those added automatically by the portal or CLI during provisioning)
+            should generally not be removed unless you are intentionally changing configuration — for example, switching
+            from connection-string-based to identity-based storage access. Always validate in a non-production slot first.
+          </p>
+
+          <h3 style="margin-top:14px;">App Settings vs Connection Strings</h3>
+          <div class="table-wrap">
+            <table aria-label="App settings vs connection strings in Azure Functions">
+              <thead>
+                <tr>
+                  <th>Configuration Type</th>
+                  <th>Use For</th>
+                  <th>Typical Examples</th>
+                  <th>Recommendation</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>App Settings</strong></td>
+                  <td>General runtime and app configuration</td>
+                  <td><code>FUNCTIONS_WORKER_RUNTIME</code>, feature flags, API endpoints</td>
+                  <td>Use as the default configuration mechanism</td>
+                </tr>
+                <tr>
+                  <td><strong>Connection Strings</strong></td>
+                  <td>Legacy service credentials and platform-required service connections</td>
+                  <td><code>AzureWebJobsStorage</code>, database and messaging secrets</td>
+                  <td>Use only when required; prefer identity-based connections when supported</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="margin-top:14px;">Recommended Security Pattern: Managed Identity + Key Vault</h3>
+          <p>
+            For modern Azure Functions workloads, prefer <strong>managed identities</strong> instead of storing credentials,
+            and use <strong>Azure Key Vault</strong> for secrets that cannot be removed yet.
+            This approach reduces secret sprawl, supports centralized rotation, and improves auditability.
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>Best option:</strong> Use identity-based connections (Microsoft Entra ID) where bindings and services support it.</li>
+            <li><strong>Fallback option:</strong> Store remaining secrets in Azure Key Vault and reference them from app settings.</li>
+            <li><strong>Operational benefit:</strong> Secret rotation in Key Vault can be consumed without code changes.</li>
+            <li><strong>Security benefit:</strong> Access is controlled by RBAC/access policies and fully auditable.</li>
+          </ul>
+
+          <p style="margin-top:10px;">
+            Example Key Vault reference format in an app setting:
+            <code>@Microsoft.KeyVault(SecretUri=https://&lt;vault-name&gt;.vault.azure.net/secrets/&lt;secret-name&gt;)</code>
+          </p>
+
+          <p style="margin-top:10px;">
+            <em>Design note:</em> Keep non-secret values in normal app settings, keep secrets in Key Vault,
+            and adopt managed identity first whenever a service supports secretless authentication.
+          </p>
+
+          <h3 style="margin-top:14px;">Good Configuration Hygiene</h3>
+          <ul style="margin-top:10px;">
+            <li>Use environment-specific values and deployment slots where appropriate.</li>
+            <li>Avoid checking secrets into source control or <code>local.settings.json</code> in shared repos.</li>
+            <li>Use double underscores (<code>__</code>) for hierarchical app setting keys across Windows and Linux.</li>
+            <li>Validate Key Vault permissions and networking (private endpoint/VNet routing) before go-live.</li>
+          </ul>
+        </section>
+
+        <section id="service-connector" class="card">
+          <h2>Service Connector</h2>
+          <p>
+            <strong>Service Connector</strong> is the portal and CLI feature that connects Azure Functions to backing services such as
+            Azure Storage, Key Vault, Service Bus, Event Hubs, Cosmos DB, SQL Database, PostgreSQL, MySQL, and Redis.
+            It simplifies service-to-service setup by creating the connection and generating the app settings your function app needs.
+          </p>
+
+          <h3 style="margin-top:14px;">Why teams use it</h3>
+          <ul style="margin-top:10px;">
+            <li><strong>Faster setup:</strong> Create a connection in the Azure portal with a guided workflow instead of wiring everything manually.</li>
+            <li><strong>Safer configuration:</strong> Configure authentication and network settings as part of the connection flow.</li>
+            <li><strong>Less glue code:</strong> Service Connector generates environment variables and connection details for supported SDKs.</li>
+            <li><strong>Operational visibility:</strong> The connection experience includes health/status checks so you can spot broken links.</li>
+          </ul>
+
+          <h3 style="margin-top:14px;">Typical workflow</h3>
+          <ol style="margin-top:10px;">
+            <li>Open your Function App and select <strong>Service Connector</strong>.</li>
+            <li>Select <strong>Create</strong> and choose the target service type.</li>
+            <li>Pick the backing service instance, authentication method, and client type.</li>
+            <li>Review the generated connection settings and create the connection.</li>
+            <li>Use the generated app settings or connection string names in your function code or bindings.</li>
+          </ol>
+
+          <p style="margin-top:10px;">
+            <em>Best fit:</em> Service Connector is especially useful when you want Azure Functions to connect to data stores,
+            messaging services, or secret stores without hand-crafting every setting in the portal.
+          </p>
+        </section>
+
+        <section id="connector-namespaces" class="card">
+          <h2>Azure Connector Namespace (Preview)</h2>
+          <p>
+            <strong>Azure Connector Namespace</strong> is a preview integration capability that provides a managed environment
+            for creating and organizing reusable integration assets. Instead of building and maintaining custom plumbing for
+            authentication, credential handling, polling, webhook delivery, and MCP hosting, teams can manage these concerns
+            through a connector namespace.
+          </p>
+
+          <h3 style="margin-top:14px;">What You Can Manage in a Namespace</h3>
+          <ul style="margin-top:10px;">
+            <li><strong>Connections:</strong> Reusable authenticated connections to external services and data systems.</li>
+            <li><strong>Triggers and actions:</strong> Event-driven integration components for workflow-style automation.</li>
+            <li><strong>MCP servers:</strong> Connector-backed tools that can be exposed to AI agents.</li>
+            <li><strong>Identity settings:</strong> Namespace-level managed identity configuration and governance metadata.</li>
+          </ul>
+
+          <h3 style="margin-top:14px;">Typical Setup Flow</h3>
+          <ol style="margin-top:10px;">
+            <li>In Azure portal, search for <strong>Connector Namespace</strong> and select <strong>Create</strong>.</li>
+            <li>Provide subscription, resource group, namespace name, and region.</li>
+            <li>Deploy the namespace and open it to launch the Connector Namespaces portal.</li>
+            <li>Sign in, select your namespace, then create/manage connections, triggers, actions, and MCP servers.</li>
+            <li>Create required connections before configuring dependent triggers or actions.</li>
+          </ol>
+
+          <p style="margin-top:10px;">
+            <em>Preview note:</em> This capability is in preview, available only in select regions, and subject to Azure preview terms.
+            Validate regional availability, support boundaries, and production-readiness requirements before standardizing on it.
+          </p>
+
+          <p style="margin-top:10px;">
+            <strong>Learn more:</strong>
+            <a href="https://learn.microsoft.com/en-us/azure/logic-apps/connector-namespace/create-connector-namespace" target="_blank" rel="noopener noreferrer">Create and manage connector namespaces for integration</a>.
+          </p>
+        </section>
+
+        <section id="function-general-settings" class="card">
+          <h2>Function App General Settings</h2>
+          <p>
+            The <strong>General settings</strong> page controls platform-level behavior for your Function App.
+            These settings are typically changed to improve security posture, satisfy compliance controls,
+            reduce cold starts, or align deployment operations with enterprise standards.
+          </p>
+
+          <p style="margin-top:10px;">
+            Based on the settings shown in your screenshot, the table below explains <strong>why teams change each option</strong>
+            and what to watch for.
+          </p>
+
+          <div class="table-wrap">
+            <table aria-label="Function app general settings and when to change them">
+              <thead>
+                <tr>
+                  <th>General Setting</th>
+                  <th>Why Developers Change It</th>
+                  <th>Recommended Direction</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>SCM Basic Auth Publishing Credentials</strong></td>
+                  <td>Enable only when legacy publishing methods require username/password authentication to SCM endpoints.</td>
+                  <td>Prefer disabling unless explicitly needed by deployment tooling.</td>
+                </tr>
+                <tr>
+                  <td><strong>FTP Basic Auth Publishing Credentials</strong></td>
+                  <td>Required for FTP/FTPS deployment workflows; often enabled temporarily for migration or break-glass operations.</td>
+                  <td>Keep disabled by default; if needed, use short-lived enablement and rotate credentials.</td>
+                </tr>
+                <tr>
+                  <td><strong>WebJobs Runtime</strong></td>
+                  <td>Used when teams rely on WebJobs-related capabilities in App Service-based workflows.</td>
+                  <td>Only enable when workload behavior requires it.</td>
+                </tr>
+                <tr>
+                  <td><strong>FTP State</strong></td>
+                  <td>Controls deployment surface area and protocol security.</td>
+                  <td>Use <strong>FTPS only</strong> if FTP is required, otherwise set to <strong>Disabled</strong>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Inbound IP Mode</strong></td>
+                  <td>Used to align incoming traffic behavior with network policy (IPv4 vs IPv6 requirements).</td>
+                  <td>Match enterprise networking standards and downstream client compatibility.</td>
+                </tr>
+                <tr>
+                  <td><strong>HTTP Version / HTTP 2.0</strong></td>
+                  <td>Can reduce latency and improve connection efficiency for modern clients and APIs.</td>
+                  <td>Prefer HTTP/2 where supported by your client ecosystem.</td>
+                </tr>
+                <tr>
+                  <td><strong>Always On</strong></td>
+                  <td>Prevents app unload to reduce cold-start-like delays and keep timer/background workloads warm.</td>
+                  <td>Enable for Dedicated/App Service scenarios with non-HTTP triggers and latency-sensitive apps.</td>
+                </tr>
+                <tr>
+                  <td><strong>HTTPS Only</strong></td>
+                  <td>Forces encrypted transport and blocks clear-text HTTP access.</td>
+                  <td>Enable in all production environments.</td>
+                </tr>
+                <tr>
+                  <td><strong>Minimum Inbound TLS Version</strong></td>
+                  <td>Used for compliance and stronger transport security requirements.</td>
+                  <td>Set to TLS 1.2 or higher; use TLS 1.3 when compatible and validated.</td>
+                </tr>
+                <tr>
+                  <td><strong>SCM Minimum Inbound TLS Version</strong></td>
+                  <td>Secures deployment and management endpoints with modern TLS requirements.</td>
+                  <td>Keep at TLS 1.2 or higher.</td>
+                </tr>
+                <tr>
+                  <td><strong>Minimum Inbound TLS Cipher Suite</strong></td>
+                  <td>Restricts weaker ciphers to meet stricter security baselines.</td>
+                  <td>Use only when required by policy and after compatibility testing.</td>
+                </tr>
+                <tr>
+                  <td><strong>End-to-end TLS Encryption</strong></td>
+                  <td>Encrypts front-end to worker traffic in addition to client-to-front-end traffic.</td>
+                  <td>Enable for high-security workloads, especially on Premium plans.</td>
+                </tr>
+                <tr>
+                  <td><strong>Functions Admin Isolation</strong></td>
+                  <td>Disables built-in <code>/admin</code> endpoints to reduce administrative attack surface.</td>
+                  <td>Enable when your operations model does not depend on direct admin endpoints.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="margin-top:14px;">When Teams Usually Revisit General Settings</h3>
+          <ul style="margin-top:10px;">
+            <li><strong>Security hardening:</strong> Enforcing HTTPS, raising TLS minimums, disabling basic auth, limiting cipher suites.</li>
+            <li><strong>Compliance audits:</strong> Meeting corporate and regulatory controls for transport encryption and admin access.</li>
+            <li><strong>Performance tuning:</strong> Enabling HTTP/2 and Always On for predictable latency.</li>
+            <li><strong>Deployment modernization:</strong> Moving away from FTP/basic auth toward CI/CD and identity-based methods.</li>
+          </ul>
+
+          <p style="margin-top:10px;">
+            <em>Plan nuance:</em> Some App Service properties differ by hosting plan. For example,
+            <strong>Always On</strong> and <strong>FTPS-related properties</strong> have plan-specific behavior,
+            and several classic site properties are not used in Flex Consumption.
+          </p>
+
+          <p style="margin-top:10px;">
+            <em>Operational note:</em> Treat General settings changes like infrastructure changes:
+            validate in non-production first, apply via IaC/automation where possible, and document rollback.
+          </p>
+
+          <h3 id="health-check-tab" style="margin-top:14px;">Health Check</h3>
+          <p>
+            The <strong>Health check</strong> tab helps App Service detect unhealthy instances and route traffic away from them.
+            App Service pings a path you define (for example <code>/health</code>) every minute and expects a healthy
+            <code>2xx</code> response when the app and its critical dependencies are ready.
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>Why teams enable it:</strong> Higher availability, safer scale-out readiness checks, and better resilience during transient failures.</li>
+            <li><strong>Why teams tune thresholds:</strong> Adjust sensitivity for noisy dependencies by using health check-related app settings (for example ping failure threshold).</li>
+            <li><strong>Why teams design custom endpoints:</strong> A health endpoint can validate critical dependencies (database, queue, downstream API) instead of only process liveness.</li>
+            <li><strong>Why teams secure the endpoint:</strong> If custom auth is used, health endpoints often require controlled anonymous access plus network restrictions.</li>
+          </ul>
+
+          <p style="margin-top:10px;">
+            <em>Important:</em> Health check configuration updates can restart the app. Use staging slots and validate before applying to production.
+          </p>
+
+          <p style="margin-top:10px;">
+            <em>Hosting plan note:</em> For Azure Functions, automated health-based instance replacement/rerouting behavior applies on
+            <strong>Premium</strong> and <strong>Dedicated (App Service)</strong> plans.
+          </p>
+
+          <h3 id="function-runtime-settings-tab" style="margin-top:14px;">Function Runtime Settings</h3>
+          <p>
+            The <strong>Function runtime settings</strong> tab exposes runtime configuration (including runtime version targeting)
+            that determines which Azure Functions host version runs your app.
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>Why teams update runtime version:</strong> Get security patches, reliability fixes, and platform improvements.</li>
+            <li><strong>Why teams pin a version temporarily:</strong> Mitigate a regression while preparing a proper fix or migration.</li>
+            <li><strong>Why teams review execution model/runtime alignment:</strong> Ensure language/runtime compatibility (for example .NET in-process vs isolated requirements).</li>
+            <li><strong>Why teams audit retirement timelines:</strong> Avoid service disruption by migrating off retiring runtime or plan combinations.</li>
+          </ul>
+
+          <div class="table-wrap" style="margin-top:10px;">
+            <table aria-label="Function runtime settings guidance">
+              <thead>
+                <tr>
+                  <th>Runtime Decision</th>
+                  <th>Recommended Guidance</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Major runtime line</strong></td>
+                  <td>Use <code>4.x</code> as the default supported target for modern workloads.</td>
+                </tr>
+                <tr>
+                  <td><strong>Minor version pinning</strong></td>
+                  <td>Pin only as a temporary mitigation; return to automatic minor updates as soon as possible.</td>
+                </tr>
+                <tr>
+                  <td><strong>Flex Consumption behavior</strong></td>
+                  <td>Flex runs on runtime <code>4.x</code> and doesn't use classic <code>FUNCTIONS_EXTENSION_VERSION</code> targeting in the same way.</td>
+                </tr>
+                <tr>
+                  <td><strong>Change impact</strong></td>
+                  <td>Runtime targeting changes restart the app; validate bindings/extensions and rollout carefully.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="monitoring-tools" class="card">
+          <h2>Monitoring</h2>
+          <p>
+            The <strong>Monitoring</strong> area in Azure gives you layered visibility into function behavior,
+            platform health, performance trends, and incident response signals. Use the tools together:
+            alerts notify you, metrics show trends, logs explain root cause, and dashboards communicate status.
+          </p>
+
+          <h3 id="monitoring-alerts" style="margin-top:14px;">Alerts</h3>
+          <p>
+            Use alerts to trigger notifications or automation when a monitored condition is met.
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>When to use:</strong> Proactive incident detection (high error rate, failed executions, latency spikes, or resource saturation).</li>
+            <li><strong>Best for:</strong> On-call workflows, paging integrations, ITSM tickets, and auto-remediation runbooks.</li>
+          </ul>
+
+          <h3 id="monitoring-metrics" style="margin-top:14px;">Metrics</h3>
+          <p>
+            Metrics provide near-real-time numeric signals such as execution count, failure count, duration, and platform counters.
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>When to use:</strong> Trend analysis, SLO/SLA tracking, capacity planning, and quick health checks over time windows.</li>
+            <li><strong>Best for:</strong> Dashboards and threshold-based alert rules with low query overhead.</li>
+          </ul>
+
+          <h3 id="monitoring-health-check" style="margin-top:14px;">Health Check</h3>
+          <p>
+            Health Check validates instance readiness using a path (for example <code>/health</code>) and helps route around unhealthy workers.
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>When to use:</strong> Availability-sensitive apps on Premium or App Service plans, especially with critical downstream dependencies.</li>
+            <li><strong>Best for:</strong> Safer scale events and reducing impact from unhealthy instances.</li>
+          </ul>
+
+          <h3 id="monitoring-app-insights" style="margin-top:14px;">Application Insights</h3>
+          <p>
+            Application Insights is the primary APM experience for Azure Functions. It combines telemetry, distributed tracing,
+            failures, performance diagnostics, and query-driven analysis.
+          </p>
+
+          <div class="table-wrap" style="margin-top:10px;">
+            <table aria-label="Application Insights options and when to use each">
+              <thead>
+                <tr>
+                  <th>Application Insights Option</th>
+                  <th>When to Use It</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Overview</strong></td>
+                  <td>Start here for a quick health snapshot (request volume, failures, response time, dependency status).</td>
+                </tr>
+                <tr>
+                  <td><strong>Live Metrics</strong></td>
+                  <td>Use during active incidents or deployments when you need second-by-second telemetry without waiting for aggregation.</td>
+                </tr>
+                <tr>
+                  <td><strong>Failures</strong></td>
+                  <td>Use to identify top exception types, failed operations, and regressions after code or configuration changes.</td>
+                </tr>
+                <tr>
+                  <td><strong>Performance</strong></td>
+                  <td>Use to analyze response-time bottlenecks, slow dependencies, and percentile latency behavior.</td>
+                </tr>
+                <tr>
+                  <td><strong>Application Map</strong></td>
+                  <td>Use to visualize service relationships and pinpoint which downstream component is causing cascading issues.</td>
+                </tr>
+                <tr>
+                  <td><strong>Availability</strong></td>
+                  <td>Use synthetic tests to validate endpoint reachability and user-path health from multiple regions.</td>
+                </tr>
+                <tr>
+                  <td><strong>Logs (Analytics)</strong></td>
+                  <td>Use KQL for deep investigations, correlation across traces/requests/dependencies, and custom reporting.</td>
+                </tr>
+                <tr>
+                  <td><strong>Workbooks</strong></td>
+                  <td>Use to build curated operational views for engineering and leadership with combined metrics and logs.</td>
+                </tr>
+                <tr>
+                  <td><strong>Smart Detection</strong></td>
+                  <td>Use for automatic anomaly detection and early warning signals when manual thresholds are hard to define.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="monitoring-logs" style="margin-top:14px;">Logs</h3>
+          <p>
+            Logs consolidate structured and unstructured events from your app and platform integrations.
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>When to use:</strong> Root-cause analysis, correlation by operation ID, and forensic troubleshooting after incidents.</li>
+            <li><strong>Best for:</strong> Ad-hoc KQL queries and post-incident reviews.</li>
+          </ul>
+
+          <h3 id="monitoring-diagnostic-settings" style="margin-top:14px;">Diagnostic Settings</h3>
+          <p>
+            Diagnostic settings control where platform and resource logs/metrics are exported (Log Analytics, Storage, Event Hubs).
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>When to use:</strong> Centralized observability, compliance retention, SIEM integration, and cross-resource analysis.</li>
+            <li><strong>Best for:</strong> Organization-wide monitoring standards and long-term audit requirements.</li>
+          </ul>
+
+          <h3 id="monitoring-app-service-logs" style="margin-top:14px;">App Service Logs</h3>
+          <p>
+            App Service Logs capture web server and application logging output at the hosting layer.
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>When to use:</strong> Platform-hosting diagnostics, startup issues, and scenarios where runtime telemetry is insufficient.</li>
+            <li><strong>Best for:</strong> Short-term debugging in App Service-hosted function apps.</li>
+          </ul>
+
+          <h3 id="monitoring-log-stream" style="margin-top:14px;">Log Stream</h3>
+          <p>
+            Log Stream shows near-real-time output from your app and host.
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>When to use:</strong> Live debugging during deployment validation, trigger testing, and immediate issue triage.</li>
+            <li><strong>Best for:</strong> Fast feedback loops before deeper analysis in Application Insights or Log Analytics.</li>
+          </ul>
+
+          <h3 id="monitoring-grafana" style="margin-top:14px;">Dashboards with Grafana (Preview)</h3>
+          <p>
+            Grafana dashboards provide rich visualization and cross-source observability with reusable dashboard templates.
+          </p>
+          <ul style="margin-top:10px;">
+            <li><strong>When to use:</strong> Multi-team operations centers, executive dashboards, and mixed telemetry sources beyond a single function app.</li>
+            <li><strong>Best for:</strong> Shared visual monitoring, KPI storytelling, and advanced charting.</li>
+          </ul>
+        </section>
+
+        <section id="automation-tools" class="card">
+          <h2>Automation Tasks</h2>
+          <p>
+            In the Azure portal, <strong>Automation &gt; Tasks</strong> is an automation surface, not a monitoring surface.
+            Use it when you want event-driven operational workflows without building the full pipeline manually.
+          </p>
+
+          <h3 id="automation-when-to-use" style="margin-top:14px;">When to Use It</h3>
+          <ul style="margin-top:10px;">
+            <li><strong>Quick automation:</strong> Trigger notifications or follow-up actions from common resource events.</li>
+            <li><strong>Low-friction setup:</strong> Configure automation in the portal with minimal custom code.</li>
+            <li><strong>Operational glue:</strong> Link events to workflows for lightweight remediation and routing.</li>
+          </ul>
+
+          <h3 id="automation-current-guidance" style="margin-top:14px;">Current Guidance</h3>
+          <ul style="margin-top:10px;">
+            <li><strong>Production pattern:</strong> Prefer <strong>Azure Monitor Alerts</strong> + <strong>Action Groups</strong> for reusable, testable, and scalable automation.</li>
+            <li><strong>Workflow orchestration:</strong> Use <strong>Logic Apps</strong> when you need branching, approvals, connector-rich workflows, or schema transformation.</li>
+            <li><strong>Remediation actions:</strong> Common targets include Functions, Runbooks, secure webhooks, webhooks, and Event Hubs.</li>
+            <li><strong>If Tasks is unavailable:</strong> Start from <strong>Monitor &gt; Alerts</strong> and attach an action group with the required actions.</li>
+            <li><strong>Pricing model:</strong> Automation Tasks run on multitenant Logic Apps Consumption. Billing is based on trigger and action executions (plus related storage transactions), not on task creation alone.</li>
+          </ul>
+
+          <p style="margin-top:10px;">
+            <strong>Learn more:</strong>
+            <a href="https://learn.microsoft.com/en-us/azure/logic-apps/create-automation-tasks-azure-resources" target="_blank" rel="noopener noreferrer">Create Automation Tasks to Manage and Monitor Azure Resources</a>
+            (includes creation steps, editing, run history, and
+            <a href="https://learn.microsoft.com/en-us/azure/logic-apps/create-automation-tasks-azure-resources#pricing" target="_blank" rel="noopener noreferrer">pricing details</a>).
+          </p>
+        </section>
+
+        <section id="app-keys" class="card">
+          <h2>App Keys</h2>
+          <p>
+            Azure Functions access keys help control who can call HTTP-triggered endpoints.
+            They provide a lightweight authorization mechanism, but they are still shared secrets.
+            For production-grade security, use layered controls such as App Service Authentication,
+            API Management, network restrictions, or private endpoints.
+          </p>
+
+          <h3 style="margin-top:14px;">Key Types and Differences</h3>
+          <div class="table-wrap">
+            <table aria-label="Azure Functions key types and recommended use">
+              <thead>
+                <tr>
+                  <th>Key Type</th>
+                  <th>Typical Name</th>
+                  <th>Scope</th>
+                  <th>Use Case</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Function key</strong></td>
+                  <td><code>default</code> (or custom)</td>
+                  <td>Single function endpoint</td>
+                  <td>Least-privilege client access to one function.</td>
+                </tr>
+                <tr>
+                  <td><strong>Host key</strong></td>
+                  <td><code>default</code> (or custom)</td>
+                  <td>All functions in one function app</td>
+                  <td>Shared app-level integrations that need broader invoke scope.</td>
+                </tr>
+                <tr>
+                  <td><strong>Master key</strong></td>
+                  <td><code>_master</code></td>
+                  <td>Function app + admin runtime APIs</td>
+                  <td>Administrative operations only; avoid for normal client invocation.</td>
+                </tr>
+                <tr>
+                  <td><strong>System key</strong></td>
+                  <td>Extension-defined</td>
+                  <td>Extension-specific internal endpoints</td>
+                  <td>Used by certain platform extensions (for example internal webhook flows).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="margin-top:14px;">Master vs Default</h3>
+          <ul style="margin-top:10px;">
+            <li><strong>Default key</strong> usually refers to a standard function or host key named <code>default</code>.</li>
+            <li><strong>Master key</strong> (<code>_master</code>) has elevated privileges and can call <code>/admin</code> runtime endpoints.</li>
+            <li><strong>Recommendation:</strong> Use function/host keys for invocation scenarios; reserve master key strictly for admin workflows.</li>
+          </ul>
+
+          <h3 style="margin-top:14px;">Why We Need Keys</h3>
+          <ul style="margin-top:10px;">
+            <li>Protect non-anonymous HTTP endpoints from unauthenticated direct access.</li>
+            <li>Enable simple client-to-function authorization where full identity integration is not yet in place.</li>
+            <li>Support extension-level security flows through system keys.</li>
+          </ul>
+
+          <h3 style="margin-top:14px;">Host Keys and System Keys Explained</h3>
+          <ul style="margin-top:10px;">
+            <li><strong>Host keys:</strong> App-wide invoke keys that can call any HTTP-triggered function in the app.</li>
+            <li><strong>System keys:</strong> Keys created/used by specific extensions for internal endpoints (not general-purpose client keys).</li>
+            <li>When a function key and host key share the same name, the function key takes precedence for that function.</li>
+          </ul>
+
+          <h3 style="margin-top:14px;">Recommended Usage Pattern</h3>
+          <ul style="margin-top:10px;">
+            <li>Prefer <strong>function keys</strong> for least privilege whenever possible.</li>
+            <li>Use <strong>host keys</strong> only when integration truly spans multiple functions.</li>
+            <li>Do <strong>not</strong> embed master keys in client apps, scripts, or third-party systems.</li>
+            <li>Rotate keys regularly and after any suspected exposure.</li>
+            <li>For public/enterprise APIs, prefer identity-based authentication (Entra ID, APIM policies) over shared keys.</li>
+          </ul>
+
+          <p style="margin-top:10px;">
+            <em>Invocation note:</em> For key-protected HTTP triggers, callers can send the key either via
+            <code>?code=...</code> query string or the <code>x-functions-key</code> request header.
+          </p>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="deployment.html"><small>Previous</small><strong>&larr; Deployment</strong></a>
+          <a class="next" href="best-practices.html"><small>Next</small><strong>Best Practices &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#tools-overview">Development Tools Overview</a>
+        <a href="#kudu-management">Kudu Console</a>
+        <a href="#environment-variables">Environment Variables</a>
+        <a href="#default-app-settings" style="padding-left:18px;">Default App Settings</a>
+        <a href="#service-connector">Service Connector</a>
+        <a href="#connector-namespaces">Azure Connector Namespace (Preview)</a>
+        <a href="#monitoring-tools">Monitoring</a>
+        <a href="#monitoring-alerts" style="padding-left:18px;">Alerts</a>
+        <a href="#monitoring-metrics" style="padding-left:18px;">Metrics</a>
+        <a href="#monitoring-health-check" style="padding-left:18px;">Health Check</a>
+        <a href="#monitoring-app-insights" style="padding-left:18px;">Application Insights</a>
+        <a href="#monitoring-logs" style="padding-left:18px;">Logs</a>
+        <a href="#monitoring-diagnostic-settings" style="padding-left:18px;">Diagnostic Settings</a>
+        <a href="#monitoring-app-service-logs" style="padding-left:18px;">App Service Logs</a>
+        <a href="#monitoring-log-stream" style="padding-left:18px;">Log Stream</a>
+        <a href="#monitoring-grafana" style="padding-left:18px;">Dashboards with Grafana</a>
+        <a href="#automation-tools">Automation Tasks</a>
+        <a href="#app-keys">App Keys</a>
+        <a href="#function-general-settings">Function General Settings</a>
+        <a href="#health-check-tab" style="padding-left:18px;">Health Check (General Settings)</a>
+        <a href="#function-runtime-settings-tab" style="padding-left:18px;">Function Runtime Settings</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

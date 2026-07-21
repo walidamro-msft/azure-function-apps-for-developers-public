@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choosing the Correct Hosting Plan &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Decision trees, architecture comparisons, and a recommendation matrix for choosing between Flex Consumption, Premium, App Service, and Azure Container Apps." />
+
+  <!-- Apply saved theme before first paint to avoid a flash. -->
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      } else {
+        document.documentElement.setAttribute("data-theme",
+          window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      }
+    })();
+  </script>
+
+  <!--
+    Plan color coding:
+      Green  : Flex Consumption
+      Orange : Premium
+      Blue   : App Service
+      Purple : Azure Container Apps
+  -->
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="hosting-plans">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span>
+      <span>Topics</span><span class="sep">/</span>
+      <span>Hosting Plans</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Choosing the Correct Azure Functions Hosting Plan</h1>
+      <p class="subtitle">
+        Select the right hosting model based on scaling behavior, performance profile, runtime controls,
+        and platform constraints. This page provides decision trees, architecture comparisons,
+        and a practical recommendation matrix.
+      </p>
+      <div class="audience">
+        <span>Cloud Architects</span>
+        <span>Azure Solutions Architects</span>
+        <span>Platform Engineers</span>
+      </div>
+      <div class="legend" aria-label="Hosting plan color legend">
+        <div class="legend-item"><span class="swatch consumption"></span> Consumption</div>
+        <div class="legend-item"><span class="swatch flex"></span> Flex Consumption</div>
+        <div class="legend-item"><span class="swatch premium"></span> Premium</div>
+        <div class="legend-item"><span class="swatch appservice"></span> App Service</div>
+        <div class="legend-item"><span class="swatch aca"></span> Azure Container Apps</div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="primary-decision-tree" class="card">
+          <h2>Primary Hosting Decision Tree</h2>
+          <p>
+            Evaluate the <strong>hard platform constraints first</strong> &mdash; deployment artifact
+            (code vs container), operating system (Windows vs Linux), and maximum execution time
+            &mdash; because each one can eliminate plans before scaling preferences ever come into play.
+            Only after those gates do scale-to-zero and dedicated-capacity needs decide the winner.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TD
+    S([Start]) --> ART{Deploy a custom container image?}
+
+    %% --- Container path ---
+    ART -->|Yes| COS{Windows container?}
+    COS -->|Yes| PVA
+    COS -->|No - Linux| SZC{Need scale to zero?}
+    SZC -->|Yes| ACA["<img src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Container Apps"]
+    SZC -->|No| PVA
+
+    %% --- Code package path ---
+    ART -->|No - code package| OS{Windows-only dependency?}
+
+    OS -->|Yes| DURW{Runs longer than 10 min?}
+    DURW -->|No| CONS[Consumption]
+    DURW -->|Yes| PVA
+
+    OS -->|No - Linux OK| SZ{Need serverless scale to zero?}
+    SZ -->|Yes| FLEX[Flex Consumption]
+    SZ -->|No| DED{Dedicated capacity or CPU-intensive or long-running?}
+    DED -->|Yes| PVA
+    DED -->|No| FLEX2[Flex Consumption]
+
+    %% --- Premium vs App Service tie-breaker ---
+    PVA{Already standardized on an App Service plan, or need to co-host with existing web apps / use App Service networking and slots?}
+    PVA -->|No| PREM[Premium]
+    PVA -->|Yes| ISO{Need single-tenant isolation, a regulatory boundary, or scale up to 100 instances?}
+    ISO -->|No| APP["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> App Service - shared/multi-tenant"]
+    ISO -->|Yes| ASE["<img src='../images/azure/10047-icon-service-App-Service-Environments.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> App Service Environment - Isolated v2"]
+
+    classDef decision fill:#f3f7fd,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef flex fill:#e7f6e9,stroke:#107c10,stroke-width:2,color:#0f2a15;
+    classDef premium fill:#fff3e3,stroke:#ff8c00,stroke-width:2,color:#4b2a05;
+    classDef app fill:#e8f2fd,stroke:#0078d4,stroke-width:2,color:#0f1f33;
+    classDef consumption fill:#eef0f3,stroke:#5a6470,stroke-width:2,color:#1f262e;
+    classDef aca fill:#f2e9fa,stroke:#8e44ad,stroke-width:2,color:#2f1540;
+
+    class S,ART,COS,SZC,OS,DURW,SZ,DED,PVA,ISO decision;
+    class FLEX,FLEX2 flex;
+    class PREM premium;
+    class APP,ASE app;
+    class CONS consumption;
+    class ACA aca;
+            </pre>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Why this order:</em> a <strong>container image</strong> rules out Consumption and Flex
+            Consumption; a <strong>Windows-only dependency</strong> rules out Flex Consumption and Azure
+            Container Apps; and a run time <strong>over 10&nbsp;minutes</strong> rules out the classic
+            Consumption plan. Whenever a branch needs both container support and a higher/unbounded
+            timeout, the final <strong>Premium vs App Service</strong> tie-breaker decides the winner.
+          </p>
+
+          <h3 style="margin-top:16px;">Premium vs App Service: How to Decide</h3>
+          <p>
+            Both are dedicated plans with no 10-minute cap, both support Windows and Linux containers,
+            and both can run CPU-intensive or long-running work. The difference is <strong>how you want
+            to pay for and scale capacity</strong>.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="When to choose Premium versus App Service">
+              <thead>
+                <tr>
+                  <th>Choose&hellip;</th>
+                  <th>When</th>
+                  <th>Why</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Premium</strong></td>
+                  <td>You want serverless economics with elastic auto-scale and pre-warmed instances (no cold start), but still need VNet integration, longer timeouts, or more memory.</td>
+                  <td>Event-driven rapid scale-out and scale-in, billed for what you use beyond the always-ready minimum &mdash; the best default for new dedicated function workloads.</td>
+                </tr>
+                <tr>
+                  <td><strong>App Service (Dedicated)</strong></td>
+                  <td>You already run App Service web apps and want to co-host functions on the <em>same</em> plan, need predictable fixed-cost capacity, or depend on App Service features such as deployment slots, Always On, or an existing ASE.</td>
+                  <td>Reuses capacity you already pay for and standardize on; manual/auto-scale on a fixed instance count rather than event-driven elastic scaling.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Rule of thumb:</em> default to <strong>Premium</strong> for new function-only workloads
+            that need dedicated resources with serverless scaling; choose <strong>App Service</strong>
+            only when you are reusing existing App Service capacity or specifically need its plan-level
+            features. When you require <strong>single-tenant, fully dedicated</strong> hosting rather than
+            the shared platform &mdash; or need to scale beyond the shared tiers up to 100 instances &mdash;
+            run App Service on an <a href="#app-service-environment">App Service Environment</a>.
+          </p>
+        </section>
+
+        <section id="plan-deep-dives" class="card">
+          <h2>Plan Deep Dives</h2>
+          <p>
+            Once the decision trees point you at a <strong>dedicated</strong> plan, these two companion
+            pages break each option down to the SKU level &mdash; instance sizes, the current billing
+            model, scaling behaviour, and the latest East&nbsp;US pricing.
+          </p>
+          <div class="card-grid">
+            <a class="topic-card" style="--accent:#107c10" href="flex-consumption-plans.html">
+              <span class="tag">Deep dive</span>
+              <h3>Flex Consumption Plan</h3>
+              <p>The recommended serverless plan: instance memory sizes, the on-demand + always-ready billing model, scale-to-zero, VNet integration, and per-function scaling.</p>
+              <span class="more">Open module &rarr;</span>
+            </a>
+            <a class="topic-card" style="--accent:#ff8c00" href="elastic-premium-plans.html">
+              <span class="tag">Deep dive</span>
+              <h3>Elastic Premium (EP) Plans</h3>
+              <p>EP1 / EP2 / EP3 instance sizes, the per-vCPU + per-GB billing model, always-ready and pre-warmed instances, elastic scaling, and networking.</p>
+              <span class="more">Open module &rarr;</span>
+            </a>
+            <a class="topic-card" style="--accent:#0078d4" href="app-service-plans.html">
+              <span class="tag">Deep dive</span>
+              <h3>App Service (Dedicated) Plans</h3>
+              <p>Current Free, Shared, Basic, Premium v3, Premium v4, and Isolated v2 / v4 tiers with cores, memory, storage, and the latest pricing.</p>
+              <span class="more">Open module &rarr;</span>
+            </a>
+            <a class="topic-card" style="--accent:#8e44ad" href="azure-container-apps.html">
+              <span class="tag">Deep dive</span>
+              <h3>Azure Container Apps</h3>
+              <p>Functions as containers: Consumption vs. Dedicated workload profiles, KEDA event-driven scaling, scale-to-zero, and the vCPU-second / GiB-second billing model.</p>
+              <span class="more">Open module &rarr;</span>
+            </a>
+          </div>
+        </section>
+
+        <section id="cpu-decision-tree" class="card">
+          <h2>CPU-Intensive Workload Decision Tree</h2>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TD
+    Q{CPU Intensive Workload?}
+    Q -->|Yes| Y1["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> App Service"]
+    Q -->|Yes| Y2[Premium]
+    Q -->|Yes| Y3["<img src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Container Apps"]
+    Q -->|No| N1[Flex Consumption]
+
+    classDef decision fill:#f3f7fd,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef flex fill:#e7f6e9,stroke:#107c10,stroke-width:2,color:#0f2a15;
+    classDef premium fill:#fff3e3,stroke:#ff8c00,stroke-width:2,color:#4b2a05;
+    classDef app fill:#e8f2fd,stroke:#0078d4,stroke-width:2,color:#0f1f33;
+    classDef aca fill:#f2e9fa,stroke:#8e44ad,stroke-width:2,color:#2f1540;
+
+    class Q decision;
+    class N1 flex;
+    class Y2 premium;
+    class Y1 app;
+    class Y3 aca;
+            </pre>
+          </div>
+        </section>
+
+        <section id="execution-duration-tree" class="card">
+          <h2>Execution Duration Decision Tree</h2>
+          <p>
+            Maximum run time per invocation is a hard constraint, not a preference. The
+            <strong>Consumption</strong> plan enforces a 10-minute ceiling, so long-running work must
+            move to a plan with a higher or unbounded timeout.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TD
+    S([Start]) --&gt; D{Max Execution Time Per Run?}
+
+    D --&gt;|Up to 10 min| SHORT{Need Scale To Zero?}
+    SHORT --&gt;|Yes| FLEX[Flex Consumption or Consumption]
+    SHORT --&gt;|No| PREM1[Premium]
+
+    D --&gt;|10 to 60 min| MED[Flex Consumption or Premium]
+
+    D --&gt;|Over 60 min / Unbounded| LONG["Premium, <img src='../images/azure/10035-icon-service-App-Services.svg' width='16' height='16' style='vertical-align:middle;margin:0 4px;'/> App Service, or <img src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' height='16' style='vertical-align:middle;margin:0 4px;'/> Azure Container Apps"]
+
+    classDef decision fill:#f3f7fd,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef flex fill:#e7f6e9,stroke:#107c10,stroke-width:2,color:#0f2a15;
+    classDef premium fill:#fff3e3,stroke:#ff8c00,stroke-width:2,color:#4b2a05;
+    classDef app fill:#e8f2fd,stroke:#0078d4,stroke-width:2,color:#0f1f33;
+    classDef aca fill:#f2e9fa,stroke:#8e44ad,stroke-width:2,color:#2f1540;
+
+    class S,D,SHORT decision;
+    class FLEX,MED flex;
+    class PREM1 premium;
+    class LONG app;
+            </pre>
+          </div>
+
+          <h3 style="margin-top:14px;">Function Timeout by Plan</h3>
+          <div class="table-wrap">
+            <table aria-label="Function timeout limits by hosting plan">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>Default Timeout</th>
+                  <th>Maximum Timeout</th>
+                  <th>Long-Running Fit</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Consumption</td>
+                  <td>5 min</td>
+                  <td>10 min (hard cap)</td>
+                  <td><span class="chip chip-cold">Limited</span></td>
+                </tr>
+                <tr>
+                  <td>Flex Consumption</td>
+                  <td>30 min</td>
+                  <td>Configurable (effectively unbounded)</td>
+                  <td><span class="chip chip-success">Strong</span></td>
+                </tr>
+                <tr>
+                  <td>Premium</td>
+                  <td>30 min</td>
+                  <td>Unbounded (set to -1)</td>
+                  <td><span class="chip chip-success">Strong</span></td>
+                </tr>
+                <tr>
+                  <td>App Service (Dedicated)</td>
+                  <td>30 min</td>
+                  <td>Unbounded (set to -1, Always On)</td>
+                  <td><span class="chip chip-success">Strong</span></td>
+                </tr>
+                <tr>
+                  <td>Azure Container Apps</td>
+                  <td>No platform limit</td>
+                  <td>Controlled by your container</td>
+                  <td><span class="chip chip-success">Strong</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Note:</em> A synchronous <strong>HTTP trigger</strong> is also bound by the platform's
+            ~230-second idle response limit regardless of plan. For long HTTP work, use an async
+            pattern (return 202 + status endpoint, or Durable Functions) rather than holding the
+            connection open.
+          </p>
+        </section>
+
+        <section id="os-support" class="card">
+          <h2>Operating System Support (Windows vs Linux)</h2>
+          <p>
+            OS choice is a hard platform constraint that can eliminate plans before any other factor.
+            <strong>Flex Consumption</strong> and <strong>Azure Container Apps</strong> run on
+            <strong>Linux only</strong>, while the classic <strong>Consumption</strong> plan now runs on
+            <strong>Windows only</strong> &mdash; for serverless Linux workloads Azure recommends
+            <strong>Flex Consumption</strong>. A Windows-only dependency therefore points to Consumption,
+            Premium, or a Dedicated (App Service) plan.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Operating system support by hosting plan">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>Windows</th>
+                  <th>Linux</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Consumption</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>Windows only &mdash; use Flex Consumption for Linux (Azure-recommended)</td>
+                </tr>
+                <tr>
+                  <td>Flex Consumption</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Linux only</td>
+                </tr>
+                <tr>
+                  <td>Premium</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Both OSes supported</td>
+                </tr>
+                <tr>
+                  <td>App Service (Dedicated)</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Both OSes supported</td>
+                </tr>
+                <tr>
+                  <td>Azure Container Apps</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Linux container images only</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Language note:</em> <strong>Python</strong> functions run on <strong>Linux only</strong>,
+            so they are not supported on the Windows-only Consumption plan &mdash; use
+            <strong>Flex Consumption</strong> (Azure-recommended), Premium (Linux), App Service (Linux),
+            or Azure Container Apps. <strong>Custom handlers / container images</strong> are also
+            Linux-based. .NET, Java, Node.js (JavaScript/TypeScript), and PowerShell run on both
+            Windows and Linux.
+          </p>
+        </section>
+
+        <section id="supported-code" class="card">
+          <h2>Hosting Code Under Consumption (Supported Runtimes)</h2>
+          <p>
+            The classic <strong>Consumption</strong> plan supports a different set of language stacks and
+            versions depending on the operating system. <strong>Windows</strong> covers .NET, Node.js,
+            Java, and PowerShell Core, while <strong>Linux</strong> additionally supports <strong>Go</strong>
+            and <strong>Python</strong> (Python runs on Linux only). Use the lists below to confirm a
+            language version is available before you pick this plan.
+          </p>
+          <div class="legend" aria-label="Runtime status legend" style="margin-bottom:10px;">
+            <div class="legend-item"><span class="chip chip-scale">Preview / STS</span></div>
+            <div class="legend-item"><span class="chip chip-cold">EOL / Deprecated</span></div>
+          </div>
+
+          <div class="table-wrap">
+            <table aria-label="Supported language runtimes on the Consumption plan by operating system">
+              <thead>
+                <tr>
+                  <th>Language</th>
+                  <th>Windows</th>
+                  <th>Linux</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>.NET</td>
+                  <td>4.8 (Isolated), 8 LTS (Isolated / In-process <span class="chip chip-cold">EOL 11/10/2026</span>), 9 <span class="chip chip-scale">STS</span>, 10 LTS</td>
+                  <td>8 LTS (Isolated only <span class="chip chip-cold">EOL 11/10/2026</span>), 9 <span class="chip chip-scale">STS</span>, 10 LTS</td>
+                </tr>
+                <tr>
+                  <td>Node.js</td>
+                  <td>22 LTS, 24 LTS</td>
+                  <td>20 LTS, 22 LTS, 24 LTS</td>
+                </tr>
+                <tr>
+                  <td>Java</td>
+                  <td>8, 11, 17, 21, 25</td>
+                  <td>8, 11, 17, 21, 25</td>
+                </tr>
+                <tr>
+                  <td>PowerShell Core</td>
+                  <td>7.4, 7.6 <span class="chip chip-scale">Preview</span></td>
+                  <td>7.4 <span class="chip chip-cold">EOL 11/10/2026</span></td>
+                </tr>
+                <tr>
+                  <td>Go</td>
+                  <td><span class="chip chip-cold">Not supported</span></td>
+                  <td>1.0 <span class="chip chip-scale">Preview</span></td>
+                </tr>
+                <tr>
+                  <td>Python</td>
+                  <td><span class="chip chip-cold">Not supported</span></td>
+                  <td>3.10, 3.11, 3.12, 3.13, 3.14 <span class="chip chip-scale">Preview</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Note:</em> .NET <strong>in-process</strong> hosting reaches end of life on
+            <strong>11/10/2026</strong> &mdash; new apps should target the <strong>isolated</strong> worker
+            model. <strong>Python</strong> and <strong>Go</strong> are available on <strong>Linux only</strong>.
+            Versions marked <span class="chip chip-scale">Preview</span> are not recommended for production.
+          </p>
+        </section>
+
+        <section id="deployment-artifact" class="card">
+          <h2>Code Package vs Container Image Deployment</h2>
+          <p>
+            How you ship the app is also a plan constraint. <strong>Consumption</strong> and
+            <strong>Flex Consumption</strong> accept <strong>code packages only</strong> (zip / run-from-package)
+            and do <strong>not</strong> support containers. Custom <strong>container images</strong> are
+            supported only on <strong>Premium</strong>, <strong>App Service (Dedicated)</strong>, and
+            <strong>Azure Container Apps</strong>. Premium and App Service support <strong>both Windows
+            and Linux containers</strong>, while <strong>Azure Container Apps is Linux containers only</strong>.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Code package versus container image support by hosting plan">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>Code Package (Zip)</th>
+                  <th>Container Image</th>
+                  <th>Container OS</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Consumption</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>&mdash;</td>
+                </tr>
+                <tr>
+                  <td>Flex Consumption</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>&mdash;</td>
+                </tr>
+                <tr>
+                  <td>Premium</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Windows or Linux</td>
+                </tr>
+                <tr>
+                  <td>App Service (Dedicated)</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Windows or Linux</td>
+                </tr>
+                <tr>
+                  <td>Azure Container Apps</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Linux only</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Takeaway:</em> If you must ship a <strong>custom container</strong> (specific base image,
+            native dependencies, or your own runtime), your choices narrow to <strong>Premium</strong>,
+            <strong>App Service</strong>, or <strong>Azure Container Apps</strong>. If a simple
+            <strong>code package</strong> is enough, the serverless plans (Consumption / Flex Consumption)
+            remain on the table.
+          </p>
+        </section>
+
+        <section id="instance-limits" class="card">
+          <h2>Scale-Out Limits (Maximum Instances)</h2>
+          <p>
+            The <strong>maximum number of instances</strong> a plan can scale out to is its own hard
+            ceiling on throughput. If your peak concurrency demands more workers than a plan allows,
+            that plan is eliminated regardless of how well it fits on other factors. Use this to size
+            burst capacity before committing to a hosting model.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Maximum instances and scaling model by hosting plan">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>Max Instances (typical)</th>
+                  <th>Scaling Model</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Consumption</td>
+                  <td>Up to 200</td>
+                  <td>Event-driven (automatic)</td>
+                  <td>Scale controller adds/removes instances</td>
+                </tr>
+                <tr>
+                  <td>Flex Consumption</td>
+                  <td>Up to 1000</td>
+                  <td>Per-instance concurrency (automatic)</td>
+                  <td>Configurable maximum instance count; scales to zero when idle</td>
+                </tr>
+                <tr>
+                  <td>Premium</td>
+                  <td>Up to 100</td>
+                  <td>Elastic + pre-warmed instances</td>
+                  <td>Windows up to 100; Linux ceiling is lower</td>
+                </tr>
+                <tr>
+                  <td>App Service (Dedicated)</td>
+                  <td>Up to 30</td>
+                  <td>Manual or autoscale (fixed VMs)</td>
+                  <td>Bound by the chosen plan tier (e.g. Premium v3 / v4; v2 is legacy)</td>
+                </tr>
+                <tr>
+                  <td>App Service Environment (Isolated v2)</td>
+                  <td>Up to 100</td>
+                  <td>Manual or autoscale (single-tenant)</td>
+                  <td>Highest dedicated, fully isolated capacity &mdash; see below</td>
+                </tr>
+                <tr>
+                  <td>Azure Container Apps</td>
+                  <td>Up to 1000</td>
+                  <td>KEDA-driven replicas</td>
+                  <td>Scale to zero supported; replica cap is configurable</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Note:</em> these are typical default maximums and can vary by region, OS, and SKU, and
+            Azure raises some limits over time &mdash; always confirm the current quota for your target
+            region. <strong>Flex Consumption</strong> and <strong>Azure Container Apps</strong> offer the
+            highest elastic ceilings; for a <strong>dedicated, single-tenant</strong> environment the
+            maximum is <strong>100 instances</strong> on an
+            <a href="#app-service-environment">App Service Environment</a>.
+          </p>
+        </section>
+
+        <section id="app-service-environment" class="card">
+          <h2>App Service Environment (Dedicated / Isolated Hosting)</h2>
+          <p>
+            When <strong>shared, multi-tenant</strong> infrastructure is not acceptable &mdash; for
+            regulatory isolation, dedicated hardware, or strict network containment &mdash; run your
+            functions on an <strong>App Service Environment (ASE)</strong> using the
+            <strong>Isolated&nbsp;v2</strong> tier. An ASE is a <strong>single-tenant</strong> deployment
+            of the App Service platform injected directly into <em>your</em> Azure Virtual Network, and
+            it scales out to <strong>up to 100 instances</strong> &mdash; the highest dedicated capacity
+            of any Functions hosting option.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="App Service Environment versus shared App Service hosting">
+              <thead>
+                <tr>
+                  <th>Characteristic</th>
+                  <th>Shared App Service / Premium</th>
+                  <th>App Service Environment (Isolated v2)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Tenancy</td>
+                  <td>Shared, multi-tenant platform</td>
+                  <td><strong>Single-tenant, fully dedicated</strong></td>
+                </tr>
+                <tr>
+                  <td>Max scale-out</td>
+                  <td>Premium up to 100 (Windows); Dedicated plans up to 30</td>
+                  <td><strong>Up to 100 instances</strong></td>
+                </tr>
+                <tr>
+                  <td>Network isolation</td>
+                  <td>VNet integration / private endpoints</td>
+                  <td>Deployed inside your VNet &mdash; inbound and outbound fully isolated</td>
+                </tr>
+                <tr>
+                  <td>Compliance</td>
+                  <td>Standard Azure compliance</td>
+                  <td>Hardware isolation for strict regulatory boundaries</td>
+                </tr>
+                <tr>
+                  <td>Cost model</td>
+                  <td>Per-plan pricing on shared capacity</td>
+                  <td>Dedicated environment + Isolated v2 SKUs (premium cost)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>When to choose it:</em> reach for an <strong>ASE</strong> only when you genuinely need
+            <strong>dedicated single-tenant hosting</strong> instead of the shared platform &mdash;
+            compliance/regulatory isolation, no noisy-neighbour risk, full inbound/outbound network
+            control, or scale beyond the shared tiers up to 100 instances. For most workloads the
+            standard (multi-tenant) Premium or App Service plans are simpler and more cost-effective;
+            an ASE is the right call when <strong>isolation is a hard requirement</strong>.
+          </p>
+        </section>
+
+        <section id="zone-redundancy" class="card">
+          <h2>Zone Redundancy (Availability Zones)</h2>
+          <p>
+            <strong>Zone redundancy</strong> spreads your function app's instances across multiple
+            <strong>availability zones</strong> in a region, so the app keeps running if a single
+            datacenter/zone fails. If your SLA requires intra-region high availability, the plan
+            <strong>must</strong> support zone redundancy &mdash; which rules out the classic
+            Consumption plan.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Zone redundancy support by hosting plan">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>Zone Redundant</th>
+                  <th>Requirements &amp; Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Consumption</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>No availability-zone support &mdash; use Flex Consumption for zone resiliency</td>
+                </tr>
+                <tr>
+                  <td>Flex Consumption</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Enabled by configuration in supported regions; spreads instances across zones automatically</td>
+                </tr>
+                <tr>
+                  <td>Premium</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Supported in zone-enabled regions; requires a minimum of 3 instances</td>
+                </tr>
+                <tr>
+                  <td>App Service (Dedicated)</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Premium v3 / v4 plans in supported regions (v2 is legacy); requires a minimum of 2&ndash;3 instances</td>
+                </tr>
+                <tr>
+                  <td>App Service Environment (Isolated v2)</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Configured as zone redundant at creation time</td>
+                </tr>
+                <tr>
+                  <td>Azure Container Apps</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Enabled when the environment is created in a zone-enabled region</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Note:</em> zone redundancy must usually be enabled <strong>at creation time</strong>
+            (it cannot always be toggled later), is only available in <strong>regions that expose
+            availability zones</strong>, and the dedicated plans require running <strong>multiple
+            instances</strong> so a zone outage still leaves healthy workers. For region-level
+            disaster recovery you still need a separate multi-region strategy &mdash; zone redundancy
+            protects against a single-zone failure, not a full regional outage.
+          </p>
+        </section>
+
+        <section id="vnet-integration" class="card">
+          <h2>Virtual Network (VNet) Integration</h2>
+          <p>
+            <strong>VNet integration</strong> lets your functions reach <strong>private resources</strong>
+            &mdash; databases, storage, APIs, and other services locked behind a virtual network &mdash;
+            over <strong>outbound</strong> connections, while <strong>private endpoints</strong> bring the
+            function app <strong>inbound</strong> onto a private IP. If your app must talk to private
+            backends or stay off the public internet, the plan <strong>must</strong> support these network
+            features, which eliminates the classic Consumption plan.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Virtual network integration support by hosting plan">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>VNet Integration (outbound)</th>
+                  <th>Private Endpoint (inbound)</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Consumption</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>No virtual network features &mdash; use Flex Consumption for networking</td>
+                </tr>
+                <tr>
+                  <td>Flex Consumption</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Outbound VNet integration and private endpoints in supported regions</td>
+                </tr>
+                <tr>
+                  <td>Premium</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Regional VNet integration plus private endpoints</td>
+                </tr>
+                <tr>
+                  <td>App Service (Dedicated)</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Standard tier or higher for regional VNet integration</td>
+                </tr>
+                <tr>
+                  <td>App Service Environment (Isolated v2)</td>
+                  <td><span class="chip chip-success">Native</span></td>
+                  <td><span class="chip chip-success">Native</span></td>
+                  <td>Deployed directly inside your VNet &mdash; fully network-isolated by design</td>
+                </tr>
+                <tr>
+                  <td>Azure Container Apps</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Environment injected into a custom VNet at creation</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Note:</em> regional VNet integration handles <strong>outbound</strong> access to private
+            resources, while <strong>private endpoints</strong> secure <strong>inbound</strong> traffic to
+            the app. An <a href="#app-service-environment">App Service Environment</a> is the most isolated
+            option because the entire platform lives inside your VNet, whereas the other plans bolt
+            networking onto the shared, multi-tenant platform.
+          </p>
+        </section>
+
+        <section id="deployment-slots" class="card">
+          <h2>Deployment Slots (Staging &amp; Blue-Green)</h2>
+          <p>
+            <strong>Deployment slots</strong> are separate, live instances of your function app that
+            let you <strong>stage and test changes</strong> before swapping to production. They enable
+            <strong>blue-green deployments</strong>, <strong>A/B testing</strong>, and <strong>zero-downtime
+            updates</strong> by allowing you to warm up and validate a new version before routing live
+            traffic to it. However, slots are <strong>not</strong> available on all plans &mdash; they are
+            limited to dedicated and premium tiers.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Deployment slots support by hosting plan">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>Slots Supported</th>
+                  <th>Max Slots</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Consumption</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>N/A</td>
+                  <td>No staging slots available; use a separate function app for staging</td>
+                </tr>
+                <tr>
+                  <td>Flex Consumption</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>N/A</td>
+                  <td>Serverless plans do not support slots; implement canary or traffic-shift patterns in code</td>
+                </tr>
+                <tr>
+                  <td>Premium</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Up to 2 (EP1)</td>
+                  <td>EP2 and EP3 SKUs support more slots; see <a href="elastic-premium-plans.html">Elastic Premium Plans</a> for details</td>
+                </tr>
+                <tr>
+                  <td>App Service (Dedicated)</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Up to 19 (depending on SKU)</td>
+                  <td>Standard tier or higher required; higher SKUs allow more concurrent slots</td>
+                </tr>
+                <tr>
+                  <td>App Service Environment (Isolated v2)</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Up to 19 (depending on SKU)</td>
+                  <td>Full slot support on any tier deployed to an ASE</td>
+                </tr>
+                <tr>
+                  <td>Azure Container Apps</td>
+                  <td><span class="chip chip-cold">No</span></td>
+                  <td>N/A</td>
+                  <td>Use container image revisions and traffic-splitting rules for canary deployments</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>When to use slots:</em> deployment slots are ideal when you need <strong>zero-downtime
+            updates</strong>, want to <strong>warm up resources</strong> before going live, or need to
+            <strong>run smoke tests</strong> on a live instance. They are most cost-effective on higher
+            SKU tiers where the slot overhead is small relative to production.
+          </p>
+          <p style="margin-top:10px;">
+            <em>Alternatives:</em> serverless plans (Consumption, Flex Consumption) do not support slots
+            &mdash; instead use <strong>traffic-shifting</strong> patterns via Azure Front Door or Application
+            Gateway, <strong>separate staging function apps</strong>, or implement <strong>feature flags</strong>
+            and <strong>canary logic</strong> within your function code to test changes before routing real traffic.
+          </p>
+        </section>
+
+        <section id="pricing" class="card">
+          <h2>Pricing &amp; Billing Model</h2>
+          <p>
+            Each plan bills differently &mdash; from pure pay-per-execution to fixed dedicated capacity
+            &mdash; so the cost profile is a first-class selection factor. The table below summarizes the
+            <strong>billing model</strong> and whether you pay while the app sits <strong>idle</strong>.
+            For current per-region rates, free grants, and meter details, see the official
+            <a href="https://azure.microsoft.com/pricing/details/functions/" target="_blank" rel="noopener noreferrer">Azure Functions pricing</a>
+            page.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Pricing and billing model by hosting plan">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>Billing Model</th>
+                  <th>Pay While Idle?</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Consumption</td>
+                  <td>Pay-per-execution (executions + GB-seconds)</td>
+                  <td><span class="chip chip-success">No</span></td>
+                  <td>Scales to zero; includes a monthly free grant of <strong>1,000,000 executions</strong> and <strong>400,000 GB-seconds</strong> of resource consumption <strong>per subscription</strong></td>
+                </tr>
+                <tr>
+                  <td>Flex Consumption</td>
+                  <td>Pay-per-execution (GB-seconds) + optional always-ready instances</td>
+                  <td><span class="chip chip-scale">Partial</span></td>
+                  <td>Scales to zero; includes a monthly free grant of <strong>250,000 executions</strong> and <strong>100,000 GB-seconds</strong> <strong>per subscription</strong>; you only pay for always-ready baseline if configured</td>
+                </tr>
+                <tr>
+                  <td>Premium</td>
+                  <td>Per-second vCPU + memory on always-ready instances</td>
+                  <td><span class="chip chip-cold">Yes</span></td>
+                  <td>Billed for a minimum of 1 pre-warmed instance, plus elastic scale; eligible for Azure savings plan for compute</td>
+                </tr>
+                <tr>
+                  <td>App Service (Dedicated)</td>
+                  <td>Fixed App Service Plan (per instance / hour)</td>
+                  <td><span class="chip chip-cold">Yes</span></td>
+                  <td>Flat cost regardless of execution volume; cost-effective if already owned</td>
+                </tr>
+                <tr>
+                  <td>App Service Environment (Isolated v2)</td>
+                  <td>Isolated v2 App Service Plan + dedicated environment</td>
+                  <td><span class="chip chip-cold">Yes</span></td>
+                  <td>Highest fixed cost &mdash; dedicated, single-tenant infrastructure</td>
+                </tr>
+                <tr>
+                  <td>Azure Container Apps</td>
+                  <td>Per-second vCPU + memory + requests (Consumption)</td>
+                  <td><span class="chip chip-success">No</span></td>
+                  <td>Scale to zero supported; can be near-free when fully idle</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Free grant:</em> the classic <strong>Consumption</strong> plan includes a perpetual
+            monthly free grant of <strong>1,000,000 executions</strong> and <strong>400,000 GB-seconds</strong>,
+            while <strong>Flex Consumption</strong> includes a smaller monthly free grant of
+            <strong>250,000 executions</strong> and <strong>100,000 GB-seconds</strong>. Both grants are
+            applied <strong>per Azure subscription</strong> (not per function app) every month and cover
+            only pay-as-you-go usage. The dedicated plans (Premium, App Service) have no free grant
+            because you pay for reserved capacity from the first execution. <em>Note: the linked storage
+            account is billed separately and is not included in any free grant.</em>
+          </p>
+          <p style="margin-top:10px;">
+            <em>Savings plan:</em> the <strong>Azure savings plan for compute</strong> &mdash; a 1- or
+            3-year commitment to a fixed hourly spend &mdash; can reduce rates by roughly
+            <strong>~17%</strong> on the dedicated/always-ready compute meters of
+            <strong>Flex Consumption</strong> (always-ready) and <strong>Premium</strong>. It does not
+            apply to the pure scale-to-zero pay-as-you-go Consumption meters.
+          </p>
+          <p style="margin-top:10px;">
+            <em>Rule of thumb:</em> spiky, low-duty-cycle workloads are cheapest on the
+            <strong>scale-to-zero</strong> plans (Consumption, Flex Consumption, ACA), while steady,
+            high-utilization workloads often cost less on a <strong>fixed dedicated</strong> plan
+            (Premium / App Service) where you are not paying per execution. Always validate against the
+            <a href="https://azure.microsoft.com/pricing/details/functions/" target="_blank" rel="noopener noreferrer">Azure Functions pricing</a>
+            calculator for your real traffic profile.
+          </p>
+        </section>
+
+        <section id="consumption-calculator" class="card">
+          <h2>Consumption Calculator</h2>
+          <p>
+            Estimate the monthly cost of a function app on the serverless plans. Pick a plan, enter your
+            expected traffic, and the calculator applies the plan's <strong>monthly free grant</strong>
+            before charging for billable executions and resource consumption (GB-seconds). Everything runs
+            <strong>entirely in your browser</strong> &mdash; nothing is sent anywhere and nothing is
+            saved, so refreshing the page resets all values.
+          </p>
+          <p class="calc-pricing-note">
+            Rates shown are <strong>East US</strong> pay-as-you-go (Consumption) and On&nbsp;Demand
+            (Flex Consumption) prices from the official
+            <a href="https://azure.microsoft.com/pricing/details/functions/" target="_blank" rel="noopener noreferrer">Azure Functions pricing</a>
+            page. Estimates only &mdash; storage, networking, and Always&nbsp;Ready instances are not included.
+          </p>
+
+          <form id="calc-form" class="calc" novalidate>
+            <div class="calc-grid">
+              <div class="calc-field">
+                <label for="calc-plan">Hosting plan</label>
+                <select id="calc-plan" name="plan">
+                  <option value="consumption">Consumption</option>
+                  <option value="flex">Flex Consumption</option>
+                </select>
+              </div>
+
+              <div class="calc-field">
+                <label for="calc-executions">Executions per month</label>
+                <input id="calc-executions" name="executions" type="number" min="0" step="1" value="3000000" inputmode="numeric" />
+              </div>
+
+              <div class="calc-field">
+                <label for="calc-duration">Average duration per execution (ms)</label>
+                <input id="calc-duration" name="duration" type="number" min="1" step="1" value="1000" inputmode="numeric" />
+              </div>
+
+              <div class="calc-field">
+                <label for="calc-memory">Memory per execution (MB)</label>
+                <select id="calc-memory" name="memory">
+                  <option value="128">128 MB</option>
+                  <option value="256">256 MB</option>
+                  <option value="512" selected>512 MB</option>
+                  <option value="1024">1024 MB</option>
+                  <option value="1536">1536 MB</option>
+                  <option value="2048">2048 MB</option>
+                  <option value="4096">4096 MB</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="calc-actions">
+              <button type="reset" class="calc-reset">Reset</button>
+            </div>
+          </form>
+
+          <div id="calc-results" class="calc-results" aria-live="polite">
+            <div class="calc-total">
+              <span class="calc-total-label">Estimated monthly cost</span>
+              <span id="calc-total-value" class="calc-total-value">$0.00</span>
+              <span id="calc-plan-name" class="calc-plan-name">Consumption</span>
+            </div>
+
+            <div class="table-wrap">
+              <table aria-label="Cost breakdown">
+                <thead>
+                  <tr>
+                    <th>Line item</th>
+                    <th>Amount</th>
+                    <th>Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Total executions</td>
+                    <td id="calc-exec-total">&mdash;</td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td>Free executions (grant)</td>
+                    <td id="calc-exec-free">&mdash;</td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td>Billable executions</td>
+                    <td id="calc-exec-billable">&mdash;</td>
+                    <td id="calc-exec-cost">$0.00</td>
+                  </tr>
+                  <tr>
+                    <td>Resource consumption</td>
+                    <td>
+                      <span id="calc-gbs-total">&mdash;</span>
+                      <span id="calc-gbs-formula" class="calc-formula"></span>
+                    </td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td>Free resource consumption (grant)</td>
+                    <td id="calc-gbs-free">&mdash;</td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td>Billable resource consumption</td>
+                    <td id="calc-gbs-billable">&mdash;</td>
+                    <td id="calc-gbs-cost">$0.00</td>
+                  </tr>
+                  <tr class="calc-row-total">
+                    <td>Total monthly cost</td>
+                    <td></td>
+                    <td id="calc-grand-total">$0.00</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p id="calc-note" class="calc-result-note"></p>
+          </div>
+        </section>
+
+        <section id="architecture-comparison" class="card">
+          <h2>Architecture Comparisons</h2>
+          <div class="plan-grid">
+            <article class="plan-box flex">
+              <h3>Flex Consumption</h3>
+              <ul>
+                <li>Scale to Zero</li>
+                <li>Up to 1000 instances</li>
+                <li>Execution Based Billing</li>
+              </ul>
+            </article>
+            <article class="plan-box premium">
+              <h3>Premium</h3>
+              <ul>
+                <li>Dedicated Workers</li>
+                <li>Predictable Capacity</li>
+                <li>More CPU Choices</li>
+              </ul>
+            </article>
+            <article class="plan-box appservice">
+              <h3>App Service</h3>
+              <ul>
+                <li>Fixed VM Workers</li>
+                <li>Full Control of SKU</li>
+                <li>P v3 / P v4 (P v2 legacy)</li>
+              </ul>
+            </article>
+            <article class="plan-box aca">
+              <h3>Azure Container Apps</h3>
+              <ul>
+                <li>KEDA</li>
+                <li>Dapr</li>
+                <li>Containers</li>
+                <li>Microservices</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+    R[Workload Requirements] --> F[Flex Consumption]
+    R --> P[Premium]
+    R --> A["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service"]
+    R --> C["<img src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Container Apps"]
+
+    F --> F1[Scale to Zero]
+    F --> F2[1000 Instances]
+    F --> F3[Execution Billing]
+
+    P --> P1[Dedicated Workers]
+    P --> P2[Predictable Capacity]
+    P --> P3[CPU Options]
+
+    A --> A1[Fixed VM Workers]
+    A --> A2[Full SKU Control]
+    A --> A3[P v3 / P v4]
+
+    C --> C1[KEDA Autoscaling]
+    C --> C2[Dapr Building Blocks]
+    C --> C3[Containerized Runtime]
+
+    classDef root fill:#f3f7fd,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef flex fill:#e7f6e9,stroke:#107c10,stroke-width:2,color:#0f2a15;
+    classDef premium fill:#fff3e3,stroke:#ff8c00,stroke-width:2,color:#4b2a05;
+    classDef app fill:#e8f2fd,stroke:#0078d4,stroke-width:2,color:#0f1f33;
+    classDef aca fill:#f2e9fa,stroke:#8e44ad,stroke-width:2,color:#2f1540;
+
+    class R root;
+    class F,F1,F2,F3 flex;
+    class P,P1,P2,P3 premium;
+    class A,A1,A2,A3 app;
+    class C,C1,C2,C3 aca;
+            </pre>
+          </div>
+        </section>
+
+        <section id="recommendation-matrix" class="card">
+          <h2>Hosting Recommendation Matrix</h2>
+          <p>
+            Legend: <span class="badge b-best">Best Fit</span>
+            <span class="badge b-good">Good Fit</span>
+            <span class="badge b-possible">Possible</span>
+            <span class="badge b-weak">Weak Fit</span>
+            <span class="badge b-no">Not Recommended</span>
+          </p>
+
+          <div class="table-wrap">
+            <table aria-label="Azure Functions hosting recommendation matrix">
+              <thead>
+                <tr>
+                  <th>Workload</th>
+                  <th>Flex</th>
+                  <th>Premium</th>
+                  <th>App Service</th>
+                  <th>ACA</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>HTTP APIs</td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                  <td><span class="badge b-possible">Possible</span></td>
+                </tr>
+                <tr>
+                  <td>Service Bus</td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                  <td><span class="badge b-possible">Possible</span></td>
+                </tr>
+                <tr>
+                  <td>Event Hub</td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                </tr>
+                <tr>
+                  <td>CPU Intensive</td>
+                  <td><span class="badge b-weak">Weak Fit</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                </tr>
+                <tr>
+                  <td>AI Processing</td>
+                  <td><span class="badge b-possible">Possible</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                </tr>
+                <tr>
+                  <td>PDF Generation</td>
+                  <td><span class="badge b-possible">Possible</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                </tr>
+                <tr>
+                  <td>Video Processing</td>
+                  <td><span class="badge b-no">Not Recommended</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                </tr>
+                <tr>
+                  <td>Microservices</td>
+                  <td><span class="badge b-possible">Possible</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                  <td><span class="badge b-possible">Possible</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                </tr>
+                <tr>
+                  <td>Custom Linux Runtime</td>
+                  <td><span class="badge b-no">Not Recommended</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                  <td><span class="badge b-good">Good Fit</span></td>
+                  <td><span class="badge b-best">Best Fit</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="architect-cheat-sheet" class="card">
+          <h2>Architect Cheat Sheet</h2>
+          <div class="cheat">
+            <article class="cheat-item">
+              <h3>Choose Flex Consumption when...</h3>
+              <p>You need true serverless economics, burst scale, and pay-per-execution for event-driven APIs and integrations.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Choose Premium when...</h3>
+              <p>You need dedicated warm capacity, stronger compute profiles, lower cold-start risk, and enterprise predictability.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Choose App Service when...</h3>
+              <p>You already operate App Service plans and want fixed VM-style hosting with full SKU-level control.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Choose App Service Environment when...</h3>
+              <p>You need dedicated single-tenant hosting instead of shared infrastructure &mdash; regulatory isolation, full VNet containment, or scale up to 100 instances on Isolated v2.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Choose Azure Container Apps when...</h3>
+              <p>You need container portability, KEDA/Dapr patterns, and microservice-centric topologies with custom runtimes.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Watch the <a href="#os-support">OS constraint</a></h3>
+              <p>Consumption is Windows-only and Flex Consumption / ACA are Linux-only. Python and custom containers are Linux-based, so a Windows-only dependency forces Premium or App Service.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Need a <a href="#deployment-artifact">custom container</a>?</h3>
+              <p>Only Premium, App Service, and ACA accept container images. Consumption and Flex are code-package only. ACA is Linux containers only; Premium / App Service do both Windows and Linux.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Mind the <a href="#execution-duration-tree">execution timeout</a></h3>
+              <p>Consumption caps at 10 minutes. For long-running work, choose Flex, Premium, App Service, or ACA, and use async patterns for HTTP beyond ~230 seconds.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Size your <a href="#instance-limits">scale-out</a></h3>
+              <p>Flex Consumption and ACA reach ~1000 instances; Premium up to 100; dedicated App Service up to 30. For dedicated, single-tenant scale, an ASE reaches 100.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Require <a href="#zone-redundancy">zone redundancy</a>?</h3>
+              <p>Every plan except Consumption supports availability zones. Enable it at creation in a zone-enabled region and run multiple instances on dedicated plans.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Need <a href="#vnet-integration">private networking</a>?</h3>
+              <p>Consumption has no VNet features. Flex, Premium, App Service, and ACA support VNet integration plus private endpoints; an ASE lives entirely inside your VNet.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Model the <a href="#pricing">cost</a> early</h3>
+              <p>Spiky, idle-heavy workloads are cheapest on scale-to-zero plans (Consumption, Flex, ACA); steady high-utilization workloads favor fixed dedicated plans (Premium / App Service).</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Rule of Thumb</h3>
+              <p>If workload variance is high and idle time is common, bias toward Flex; if performance guarantees dominate, bias toward Premium.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Anti-Pattern Alert</h3>
+              <p>Do not force heavy CPU/video pipelines into pure execution-based plans without testing throughput, quotas, and concurrency limits.</p>
+            </article>
+          </div>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="runtime-lifecycle.html"><small>Previous</small><strong>&larr; Runtime Lifecycle</strong></a>
+          <a class="next" href="flex-consumption-plans.html"><small>Next</small><strong>Flex Consumption Plan &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#primary-decision-tree">Primary Decision Tree</a>
+        <a href="#plan-deep-dives">Plan Deep Dives</a>
+        <a href="#cpu-decision-tree">CPU-Intensive Tree</a>
+        <a href="#execution-duration-tree">Execution Duration Tree</a>
+        <a href="#os-support">OS Support (Win/Linux)</a>
+        <a href="#supported-code">Supported Code Runtimes</a>
+        <a href="#deployment-artifact">Code vs Container</a>
+        <a href="#instance-limits">Scale-Out Limits</a>
+        <a href="#app-service-environment">App Service Environment</a>
+        <a href="#zone-redundancy">Zone Redundancy</a>
+        <a href="#vnet-integration">VNet Integration</a>
+        <a href="#deployment-slots">Deployment Slots</a>
+        <a href="#pricing">Pricing &amp; Billing Model</a>
+        <a href="#consumption-calculator">Consumption Calculator</a>
+        <a href="#architecture-comparison">Architecture Comparisons</a>
+        <a href="#recommendation-matrix">Recommendation Matrix</a>
+        <a href="#architect-cheat-sheet">Architect Cheat Sheet</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+
+  <!--
+    Consumption Calculator — browser-only cost estimator.
+    Pricing constants are East US pay-as-you-go (Consumption) and On Demand (Flex Consumption),
+    sourced from https://azure.microsoft.com/pricing/details/functions/
+    No persistence: refreshing the page resets every input and result.
+  -->
+  <script>
+    (function () {
+      // East US rates. Memory billing follows the documented resource-consumption model.
+      var PLANS = {
+        consumption: {
+          label: "Consumption",
+          execPricePerMillion: 0.20,     // USD per 1,000,000 executions
+          gbsPrice: 0.000016,            // USD per GB-second
+          freeExecutions: 1000000,       // monthly free grant
+          freeGbSeconds: 400000,         // monthly free grant
+          minDurationMs: 100,            // min billed execution time
+          minMemoryMb: 128,              // min billed memory
+          memoryRoundMb: 128,            // rounded up to nearest 128 MB
+          maxMemoryMb: 1536              // capped memory size
+        },
+        flex: {
+          label: "Flex Consumption",
+          execPricePerMillion: 0.40,     // On Demand executions
+          gbsPrice: 0.000026,            // On Demand execution time
+          freeExecutions: 250000,
+          freeGbSeconds: 100000,
+          minDurationMs: 100,
+          minMemoryMb: 128,
+          memoryRoundMb: null,           // uses the selected instance memory size
+          maxMemoryMb: 4096
+        }
+      };
+
+      var form = document.getElementById("calc-form");
+      if (!form) return;
+
+      var els = {
+        plan: document.getElementById("calc-plan"),
+        executions: document.getElementById("calc-executions"),
+        duration: document.getElementById("calc-duration"),
+        memory: document.getElementById("calc-memory"),
+        totalValue: document.getElementById("calc-total-value"),
+        planName: document.getElementById("calc-plan-name"),
+        execTotal: document.getElementById("calc-exec-total"),
+        execFree: document.getElementById("calc-exec-free"),
+        execBillable: document.getElementById("calc-exec-billable"),
+        execCost: document.getElementById("calc-exec-cost"),
+        gbsTotal: document.getElementById("calc-gbs-total"),
+        gbsFormula: document.getElementById("calc-gbs-formula"),
+        gbsFree: document.getElementById("calc-gbs-free"),
+        gbsBillable: document.getElementById("calc-gbs-billable"),
+        gbsCost: document.getElementById("calc-gbs-cost"),
+        grandTotal: document.getElementById("calc-grand-total"),
+        note: document.getElementById("calc-note")
+      };
+
+      var nf = new Intl.NumberFormat("en-US");
+      var nf2 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+      function money(v) {
+        return "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function num(el, min) {
+        var v = parseFloat(el.value);
+        if (!isFinite(v) || v < min) return min;
+        return v;
+      }
+
+      function ceilTo(value, step) {
+        return Math.ceil(value / step) * step;
+      }
+
+      function calculate() {
+        var plan = PLANS[els.plan.value] || PLANS.consumption;
+        var executions = Math.max(0, Math.floor(num(els.executions, 0)));
+        var durationMs = Math.max(plan.minDurationMs, num(els.duration, plan.minDurationMs));
+        var memoryMb = parseFloat(els.memory.value) || plan.minMemoryMb;
+
+        // Apply the plan's memory billing rules.
+        var billedMemoryMb = Math.max(plan.minMemoryMb, memoryMb);
+        if (plan.memoryRoundMb) billedMemoryMb = ceilTo(billedMemoryMb, plan.memoryRoundMb);
+        if (plan.maxMemoryMb) billedMemoryMb = Math.min(billedMemoryMb, plan.maxMemoryMb);
+
+        // Resource consumption in GB-seconds.
+        var durationSec = durationMs / 1000;
+        var memoryGb = billedMemoryMb / 1024;
+        var totalGbSeconds = executions * durationSec * memoryGb;
+
+        // Apply free grants.
+        var billableExecutions = Math.max(0, executions - plan.freeExecutions);
+        var billableGbSeconds = Math.max(0, totalGbSeconds - plan.freeGbSeconds);
+
+        var execCost = (billableExecutions / 1000000) * plan.execPricePerMillion;
+        var gbsCost = billableGbSeconds * plan.gbsPrice;
+        var total = execCost + gbsCost;
+
+        els.planName.textContent = plan.label;
+        els.totalValue.textContent = money(total);
+
+        els.execTotal.textContent = nf.format(executions) + " executions";
+        els.execFree.textContent = "\u2212 " + nf.format(Math.min(executions, plan.freeExecutions)) + " executions";
+        els.execBillable.textContent = nf.format(billableExecutions) + " executions";
+        els.execCost.textContent = money(execCost);
+
+        els.gbsTotal.textContent = nf2.format(totalGbSeconds) + " GB-s";
+        els.gbsFree.textContent = "\u2212 " + nf2.format(Math.min(totalGbSeconds, plan.freeGbSeconds)) + " GB-s";
+        els.gbsBillable.textContent = nf2.format(billableGbSeconds) + " GB-s";
+        els.gbsCost.textContent = money(gbsCost);
+
+        // Show how the GB-seconds figure was reached, e.g. (512 MB / 1024 MB) x 1 s x 3,000,000.
+        els.gbsFormula.textContent =
+          "(" + nf.format(billedMemoryMb) + " MB \u00f7 1024 MB) \u00d7 " + nf2.format(durationSec) + " s \u00d7 " +
+          nf.format(executions) + " executions = " + nf2.format(totalGbSeconds) + " GB-s";
+
+        els.grandTotal.textContent = money(total);
+
+        var noteParts = [
+          "Billed memory: " + nf.format(billedMemoryMb) + " MB",
+          "billed duration: " + nf.format(durationMs) + " ms"
+        ];
+        if (plan.memoryRoundMb && billedMemoryMb !== memoryMb) {
+          noteParts.push("memory rounded up to the nearest " + plan.memoryRoundMb + " MB (max " + plan.maxMemoryMb + " MB)");
+        }
+        els.note.textContent = noteParts.join(" \u00b7 ") + ".";
+      }
+
+      form.addEventListener("input", calculate);
+      form.addEventListener("change", calculate);
+      // Reset fires before fields revert to defaults, so recalc on the next tick.
+      form.addEventListener("reset", function () { setTimeout(calculate, 0); });
+
+      calculate();
+    })();
+  </script>
+</body>
+</html>

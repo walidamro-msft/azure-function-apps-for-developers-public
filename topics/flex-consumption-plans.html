@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flex Consumption Plan &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="A deep dive into the Azure Functions Flex Consumption hosting plan — instance memory sizes, the on-demand and always-ready billing model, scale-to-zero, virtual-network integration, per-function scaling, and current pricing." />
+
+  <!-- Apply saved theme before first paint to avoid a flash. -->
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      } else {
+        document.documentElement.setAttribute("data-theme",
+          window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+
+  <!-- Flex Consumption content is colour-coded green throughout, matching the hosting legend. -->
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="flex-consumption-plans">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span>
+      <span>Topics</span><span class="sep">/</span>
+      <span>Flex Consumption Plan</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Azure Functions Flex Consumption Plan</h1>
+      <p class="subtitle">
+        Flex Consumption is the <strong>recommended serverless plan</strong> for new Azure Functions.
+        It keeps the pay-for-what-you-use, scale-to-zero economics of the classic Consumption plan, then
+        adds virtual-network integration, selectable instance memory sizes, fast and large scale-out
+        (up to 1,000 instances), and optional always-ready instances to cut cold starts.
+      </p>
+      <div class="audience">
+        <span>Cloud Architects</span>
+        <span>Platform Engineers</span>
+        <span>Azure Developers</span>
+      </div>
+      <div class="legend" aria-label="Plan color legend">
+        <div class="legend-item"><span class="swatch flex"></span> Flex Consumption</div>
+      </div>
+      <p class="calc-pricing-note" style="margin-top:14px;">
+        Prices on this page are <strong>East US, pay-as-you-go</strong> list rates captured from the
+        official <a href="https://azure.microsoft.com/pricing/details/functions/" target="_blank" rel="noopener noreferrer">Azure Functions pricing</a>
+        page and the <a href="https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan" target="_blank" rel="noopener noreferrer">Flex Consumption plan documentation</a>.
+        They are estimates only and change over time and by region &mdash; always confirm against the live pricing page.
+      </p>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+
+        <section id="overview" class="card">
+          <h2>What the Flex Consumption Plan Is</h2>
+          <p>
+            <strong>Flex Consumption</strong> is a Linux-based serverless plan that builds on the classic
+            Consumption <em>pay for what you use</em> model. It adds the customizability that the original
+            plan lacked &mdash; private networking, a choice of instance memory sizes, fast and large
+            scale-out, and optional always-ready instances &mdash; while still scaling all the way down to
+            zero when idle. Microsoft positions it as the <strong>default serverless plan</strong> for new
+            function apps.
+          </p>
+          <div class="callout">
+            <strong>Blob Trigger limitation on Flex:</strong> Flex Consumption supports Blob Storage triggers
+            only when using the <strong>Event Grid source</strong>. The classic polling-based Blob trigger mode
+            is not supported on Flex.
+            <br />
+            References:
+            <a href="https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan" target="_blank" rel="noopener noreferrer">Flex Consumption plan docs</a>,
+            <a href="https://learn.microsoft.com/azure/azure-functions/functions-bindings-storage-blob-trigger" target="_blank" rel="noopener noreferrer">Blob trigger docs</a>,
+            <a href="https://learn.microsoft.com/azure/azure-functions/functions-event-grid-blob-trigger" target="_blank" rel="noopener noreferrer">Event-based Blob trigger tutorial</a>.
+          </div>
+          <div class="callout">
+            <strong>Remote debugging on Flex:</strong> Visual Studio remote attach debugging is generally not supported on the Flex Consumption hosting model.
+            Remote attach <strong>does work</strong> on supported Windows plans such as <strong>Elastic Premium</strong> and <strong>App Service</strong>.
+            Use <strong>Application Insights</strong>, <strong>Log Stream</strong>, and local debugging for diagnostics.
+            If you need Visual Studio remote attach, use a supported Windows hosting option such as
+            <a href="elastic-premium-plans.html">Elastic Premium</a> or an
+            <a href="app-service-plans.html">App Service</a> plan.
+          </div>
+          <div class="callout">
+            <strong>Linux only:</strong> Flex Consumption runs your code on Linux instances. If you require
+            Windows hosting, use the classic Consumption plan, the
+            <a href="elastic-premium-plans.html">Elastic Premium</a> plan, or an
+            <a href="app-service-plans.html">App Service</a> plan instead.
+          </div>
+          <ul>
+            <li><strong>Scale to zero</strong> &mdash; pay nothing when no functions are executing.</li>
+            <li><strong>Fast, large scale-out</strong> &mdash; up to <strong>1,000</strong> instances (vs. 200 on Consumption).</li>
+            <li><strong>Virtual network integration</strong> &mdash; reach private databases, storage, and APIs.</li>
+            <li><strong>Selectable instance memory</strong> &mdash; 512 MB, 2,048 MB, or 4,096 MB.</li>
+            <li><strong>Optional always-ready instances</strong> &mdash; reduce cold-start latency on demand.</li>
+            <li><strong>Per-function scaling</strong> &mdash; each function (or scale group) scales independently.</li>
+            <li><strong>Azure Files mounts</strong> &mdash; share large binaries, ML models, and reference data.</li>
+          </ul>
+        </section>
+
+        <section id="instance-sizes" class="card">
+          <h2>Instance Memory Sizes</h2>
+          <p>
+            When you create a Flex Consumption app you choose the <strong>instance memory size</strong>. The
+            CPU allocation scales with memory, so a larger instance also gets more vCPU and bandwidth. The
+            2,048 MB size is the recommended default for most workloads.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Flex Consumption instance memory sizes">
+              <thead>
+                <tr>
+                  <th>Instance Memory</th>
+                  <th>vCPU (typical)</th>
+                  <th>Quota cores per instance</th>
+                  <th>Best for</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>512 MB</strong></td>
+                  <td>0.25</td>
+                  <td>0.25</td>
+                  <td>Lightweight, low-concurrency functions</td>
+                </tr>
+                <tr>
+                  <td><strong>2,048 MB</strong></td>
+                  <td>1</td>
+                  <td>1</td>
+                  <td>Recommended default for most scenarios</td>
+                </tr>
+                <tr>
+                  <td><strong>4,096 MB</strong></td>
+                  <td>2</td>
+                  <td>2</td>
+                  <td>CPU- or memory-intensive, high-concurrency work</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout">
+            <strong>Free platform buffer:</strong> each instance includes an extra <strong>272 MB</strong>
+            of memory for system and host processes. That buffer is <em>not</em> billed &mdash; you pay only
+            for the configured instance memory size shown above.
+          </div>
+        </section>
+
+        <section id="billing-model" class="card">
+          <h2>Billing Model</h2>
+          <p>
+            Flex Consumption is billed per-instance in one of two modes, decided on a per-instance basis:
+            <strong>On Demand</strong> (the default scale-to-zero behaviour) and <strong>Always Ready</strong>
+            (an optional warm baseline). Memory consumption is metered in <strong>GB-seconds</strong> and you
+            also pay per execution.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Flex Consumption billing meters (East US, pay-as-you-go)">
+              <thead>
+                <tr>
+                  <th>Meter</th>
+                  <th>Pay-as-you-go</th>
+                  <th>Savings plan (~17%)</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>On Demand &mdash; execution time</td>
+                  <td>$0.000026 / GB-s</td>
+                  <td>$0.000022 / GB-s</td>
+                  <td>Billed only while instances are executing</td>
+                </tr>
+                <tr>
+                  <td>On Demand &mdash; executions</td>
+                  <td>$0.40 / million</td>
+                  <td>$0.332 / million</td>
+                  <td>Counted per trigger invocation</td>
+                </tr>
+                <tr>
+                  <td>Always Ready &mdash; baseline</td>
+                  <td>$0.000004 / GB-s</td>
+                  <td>$0.000004 / GB-s</td>
+                  <td>Idle memory held by always-ready instances</td>
+                </tr>
+                <tr>
+                  <td>Always Ready &mdash; execution time</td>
+                  <td>$0.000016 / GB-s</td>
+                  <td>$0.000014 / GB-s</td>
+                  <td>While always-ready instances run functions</td>
+                </tr>
+                <tr>
+                  <td>Always Ready &mdash; executions</td>
+                  <td>$0.40 / million</td>
+                  <td>$0.332 / million</td>
+                  <td>No free grant in always-ready mode</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout">
+            <strong>Monthly free grant (On Demand):</strong> every subscription gets
+            <strong>250,000 executions</strong> and <strong>100,000 GB-s</strong> of resource consumption
+            free each month, shared across all Flex Consumption apps. Always-ready usage has
+            <strong>no</strong> free grant.
+          </div>
+          <p style="margin-top:10px;">
+            <em>Rounding:</em> the minimum billable execution period is <strong>1,000 ms</strong>; past that,
+            billing rounds up to the nearest 100 ms.
+          </p>
+        </section>
+
+        <section id="scale-to-zero" class="card">
+          <h2>Scale to Zero &amp; Always Ready</h2>
+          <p>
+            Flex Consumption's headline economic feature is <strong>scale to zero</strong>: when no events
+            arrive, your app releases all instances and you pay nothing for compute. The trade-off is a
+            <strong>cold start</strong> when the next request arrives. To balance cost and latency, you can
+            optionally pin a small number of <strong>always-ready</strong> instances.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Flex Consumption scaling characteristics">
+              <thead>
+                <tr>
+                  <th>Characteristic</th>
+                  <th>Flex Consumption</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Scale to zero</td>
+                  <td><span class="chip chip-cold">Yes</span></td>
+                  <td>No compute charge when idle</td>
+                </tr>
+                <tr>
+                  <td>Maximum scale-out</td>
+                  <td><span class="chip chip-scale">1,000</span></td>
+                  <td>Lowest configurable max is 1</td>
+                </tr>
+                <tr>
+                  <td>Always-ready (default)</td>
+                  <td><span class="chip chip-success">0</span></td>
+                  <td>Opt in per function or scale group</td>
+                </tr>
+                <tr>
+                  <td>Always-ready (zone redundant)</td>
+                  <td><span class="chip chip-success">Min 2</span></td>
+                  <td>At least two per function/group when zone redundancy is on</td>
+                </tr>
+                <tr>
+                  <td>Per-function scaling</td>
+                  <td><span class="chip chip-success">Built in</span></td>
+                  <td>HTTP, Blob, Durable, and each named function scale independently</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Concurrency drives scale:</em> the platform decides how many instances to add based on the
+            configured per-instance concurrency. Larger instance memory sizes generally handle more
+            concurrent executions before the platform scales out.
+          </p>
+        </section>
+
+        <section id="networking" class="card">
+          <h2>Networking &amp; Storage</h2>
+          <p>
+            Two capabilities that the classic Consumption plan lacks are first-class on Flex Consumption:
+            <strong>virtual-network integration</strong> for private connectivity and
+            <strong>Azure Files mounts</strong> for shared data.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Flex Consumption networking and storage capabilities">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>Flex Consumption</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>VNet integration</td>
+                  <td><span class="chip chip-success">Supported</span></td>
+                  <td>Subnet delegation <code>Microsoft.App/environments</code>; register the <code>Microsoft.App</code> provider</td>
+                </tr>
+                <tr>
+                  <td>Azure Files mounts</td>
+                  <td><span class="chip chip-success">Supported</span></td>
+                  <td>SMB shares only (NFS not available); great for large binaries and ML models</td>
+                </tr>
+                <tr>
+                  <td>Blob read-only mounts</td>
+                  <td><span class="chip chip-success">Supported</span></td>
+                  <td>Read-only access to shared reference data</td>
+                </tr>
+                <tr>
+                  <td>Deployment slots</td>
+                  <td><span class="chip chip-cold">Not yet</span></td>
+                  <td>Use rolling site updates for zero-downtime deploys</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout">
+            <strong>Regional core quota:</strong> each region in a subscription has a default quota of
+            <strong>250 cores</strong> (512,000 MB) shared across all Flex Consumption apps. Apps that scale
+            to zero don't count; always-ready instances do. You can request an increase via a support ticket.
+          </div>
+        </section>
+
+        <section id="languages" class="card">
+          <h2>Supported Languages &amp; Considerations</h2>
+          <p>
+            Flex Consumption supports only the <strong>isolated worker</strong> model and runtime
+            <strong>v4.x</strong> and later. The current supported language stacks are:
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Flex Consumption supported language stacks">
+              <thead>
+                <tr>
+                  <th>Language stack</th>
+                  <th>Supported versions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>C# (isolated worker)</td><td>.NET 8, .NET 9, .NET 10</td></tr>
+                <tr><td>Java</td><td>Java 8, 11, 17, 21, 25</td></tr>
+                <tr><td>Node.js</td><td>Node.js 22, 24</td></tr>
+                <tr><td>PowerShell</td><td>PowerShell 7.4</td></tr>
+                <tr><td>Python</td><td>Python 3.10, 3.11, 3.12, 3.13</td></tr>
+                <tr><td>Custom handlers</td><td>1.0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li><strong>One app per plan</strong> &mdash; each Flex Consumption plan hosts a single function app.</li>
+            <li><strong>No in-place migration</strong> &mdash; create a new app and redeploy to move to (or off) Flex Consumption.</li>
+            <li><strong>C# in-process not supported</strong> &mdash; migrate to the isolated worker model first.</li>
+            <li><strong>Blob trigger limitation:</strong> Blob trigger on Flex uses the Event Grid source only (classic polling mode is not supported).</li>
+            <li><strong>Remote attach debugging limitation:</strong> Visual Studio remote attach debugging is generally not supported on Flex Consumption.</li>
+            <li><strong>30-second init timeout</strong> &mdash; app startup must complete within 30 seconds.</li>
+          </ul>
+        </section>
+
+        <section id="when-to-use" class="card">
+          <h2>When to Choose Flex Consumption</h2>
+          <div class="cheat">
+            <article class="cheat-item">
+              <h3>Choose Flex Consumption when&hellip;</h3>
+              <p>You want serverless scale-to-zero economics for spiky or unpredictable workloads, plus modern extras like VNet integration, big scale-out, and Azure Files &mdash; on Linux.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Prefer Elastic Premium when&hellip;</h3>
+              <p>You need a guaranteed warm baseline with no cold start, longer run durations, or stronger fixed compute &mdash; see <a href="elastic-premium-plans.html">Elastic Premium Plans</a>.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Prefer App Service when&hellip;</h3>
+              <p>You already operate App Service plans and want fixed VM-style capacity with full SKU control &mdash; see <a href="app-service-plans.html">App Service Plans</a>.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Mind cold starts</h3>
+              <p>Scale-to-zero means the first request after idle pays a cold-start penalty. Pin a couple of always-ready instances when latency matters more than the lowest possible cost.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Use the free grant</h3>
+              <p>250,000 executions and 100,000 GB-s per month per subscription are free on demand &mdash; many low-volume apps run at little or no compute cost.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Right-size memory</h3>
+              <p>Start at 2,048 MB. Drop to 512 MB for light functions, or move to 4,096 MB when CPU or concurrency demands it &mdash; you can change it any time.</p>
+            </article>
+          </div>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="hosting-plans.html"><small>Previous</small><strong>&larr; Hosting Plans</strong></a>
+          <a class="next" href="elastic-premium-plans.html"><small>Next</small><strong>Elastic Premium Plans &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#overview">What It Is</a>
+        <a href="#instance-sizes">Instance Memory Sizes</a>
+        <a href="#billing-model">Billing Model</a>
+        <a href="#scale-to-zero">Scale to Zero &amp; Always Ready</a>
+        <a href="#networking">Networking &amp; Storage</a>
+        <a href="#languages">Languages &amp; Considerations</a>
+        <a href="#when-to-use">When to Choose</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

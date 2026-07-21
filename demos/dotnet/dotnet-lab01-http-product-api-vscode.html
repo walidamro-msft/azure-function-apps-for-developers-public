@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 01 · HTTP Product API (VS Code)</title>
+  <meta name="description" content="Step-by-step lab: create and deploy a .NET 10 isolated HTTP Azure Function entirely from Visual Studio Code." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <link rel="stylesheet" href="../../assets/code-dotnet.css" />
+</head>
+<body data-root="../.." data-active="dotnet">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../languages/dotnet.html">Languages</a><span class="sep">/</span><a href="index.html">.NET Demo Labs</a><span class="sep">/</span><span>Lab 01</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Lab 01: HTTP Product API (VS Code)</h1>
+      <p class="subtitle">Create a new Azure Functions app from scratch with <strong>.NET 10</strong> isolated worker, then deploy from <strong>Visual Studio Code</strong>.</p>
+      <div class="badge-row"><span class="badge">VS Code</span><span class="badge">.NET 10</span><span class="badge">HTTP Trigger</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="prerequisites" class="section-card reveal">
+          <h2>Required Downloads and Tools</h2>
+          <ul>
+            <li>Visual Studio Code: <a href="https://code.visualstudio.com/download">Download VS Code</a>.</li>
+            <li>Azure Functions extension: <a href="https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azurefunctions">ms-azuretools.vscode-azurefunctions</a>.</li>
+            <li>C# Dev Kit: <a href="https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csdevkit">ms-dotnettools.csdevkit</a>.</li>
+            <li>.NET 10 SDK: <a href="https://dotnet.microsoft.com/download/dotnet/10.0">Download .NET 10</a>.</li>
+            <li>Azure Functions Core Tools v4: <a href="https://learn.microsoft.com/azure/azure-functions/functions-run-local#install-the-azure-functions-core-tools">Install guide</a>.</li>
+            <li>An existing Azure Function App already deployed on the <strong>Flex Consumption</strong> plan (used as the publish target in this lab).</li>
+            <li>Azure account with permission to create a Function App and Storage Account.</li>
+          </ul>
+          <p><strong>Azure activation note:</strong> no extra Azure resource provider activation is typically required for this lab.</p>
+        </section>
+
+        <section id="step1" class="section-card reveal">
+          <h2>Step 1: Create a New Project in VS Code</h2>
+          <ol>
+            <li>Open VS Code and press <strong>Ctrl+Shift+P</strong>.</li>
+            <li>Type <strong>Azure Functions</strong> and select <strong>Azure Functions: Create New Project...</strong>.</li>
+            <li>Enter project name: <strong>HttpProductLab</strong>.</li>
+            <li>Select language: <strong>C#</strong>.</li>
+            <li>Select runtime: <strong>.NET 10.0 Isolated LTS</strong>.</li>
+            <li>Select template: <strong>HTTP trigger</strong>.</li>
+            <li>Enter function name: <strong>HttpProductLookup</strong>.</li>
+            <li>Enter namespace: <strong>Acme.Lab1</strong>.</li>
+            <li>For access rights, choose: <strong>Anonymous</strong>.</li>
+            <li>Finish the wizard to generate the project template.</li>
+          </ol>
+        </section>
+
+        <section id="step2" class="section-card reveal">
+          <h2>Step 2: Replace Generated Function Code</h2>
+          <p>Open the generated function file and keep the VS Code template style (<code>IActionResult</code> + <code>HttpRequest</code>). Replace the class with:</p>
+          <pre class="code" data-lang="csharp">using Microsoft.AspNetCore.Http;
+    using Microsoft.AspNetCore.Mvc;
+    using Microsoft.Azure.Functions.Worker;
+    using Microsoft.Extensions.Logging;
+
+    namespace Acme.Lab1;
+
+    public sealed record Product(string Id, string Name, decimal Price);
+
+    public class HttpProductLookup
+    {
+      private readonly ILogger&lt;HttpProductLookup&gt; _logger;
+      private static readonly Product[] Products =
+      {
+        new("1001", "Azure Functions Mug", 19.99m),
+        new("1002", "Serverless T-Shirt", 24.50m),
+        new("1003", "Cloud Stickers Pack", 4.99m)
+      };
+
+      public HttpProductLookup(ILogger&lt;HttpProductLookup&gt; logger)
+      {
+        _logger = logger;
+      }
+
+      [Function("HttpProductLookup")]
+      public IActionResult Run([HttpTrigger(AuthorizationLevel.Anonymous, "get", "post")] HttpRequest req)
+      {
+        string productId = req.Query["productId"].ToString();
+        if (string.IsNullOrWhiteSpace(productId))
+        {
+          return new BadRequestObjectResult(new
+          {
+            message = "Please provide productId in the query string, for example ?productId=1001"
+          });
+        }
+
+        _logger.LogInformation("Product lookup requested for {ProductId}", productId);
+
+        Product? product = Products.FirstOrDefault(p =&gt; p.Id == productId);
+        if (product is null)
+        {
+          return new NotFoundObjectResult(new
+          {
+            message = $"Product '{productId}' was not found."
+          });
+        }
+
+        return new OkObjectResult(product);
+      }
+    }</pre>
+        </section>
+
+        <section id="step3" class="section-card reveal">
+          <h2>Step 3: Run and Debug in VS Code</h2>
+          <ol>
+            <li>Press <strong>F5</strong> to start debugging.</li>
+            <li>If prompted with <strong>Azure Functions requires a storage account to be configured</strong>, choose <strong>Use local Emulator</strong> for local development.</li>
+            <li>If the emulator is not available, install/start Azurite, then run again.</li>
+            <li>When the host starts, copy the local URL shown for <strong>HttpProductLookup</strong>.</li>
+            <li>Open the URL in your browser, for example: <code>http://localhost:7071/api/HttpProductLookup?productId=1001</code>.</li>
+            <li>Set a breakpoint inside <code>Run</code>, refresh the browser, and verify breakpoint hit.</li>
+          </ol>
+          <p><strong>Terminal fallback (recommended when F5 is unstable):</strong></p>
+          <pre class="code" data-lang="bash">dotnet build
+func host start</pre>
+          <p>Tip: local runs should use <code>AzureWebJobsStorage: UseDevelopmentStorage=true</code> in <code>local.settings.json</code>.</p>
+          <p><strong>If you see "No job functions found":</strong> stop debugging, clean <code>bin</code> and <code>obj</code>, then run <strong>F5</strong> again. This usually means stale build output was used from <code>bin/Debug/net10.0</code>. Also verify your function method still has the <code>[Function("HttpProductLookup")]</code> attribute and remains <strong>public</strong>.</p>
+        </section>
+
+        <section id="step4" class="section-card reveal">
+          <h2>Step 4: Deploy from VS Code (IDE Only)</h2>
+          <ol>
+            <li>Open the Azure extension in VS Code.</li>
+            <li>Sign in to Azure from the extension if prompted.</li>
+            <li>In the Azure view, under <strong>Workspace</strong>, select your <strong>Azure Functions</strong> project, then choose <strong>Deploy to Azure</strong> from the Azure Functions menu.</li>
+            <li>Then choose the Function App you want to deploy to (or create a new one) configured for <strong>.NET isolated</strong> and Functions v4.</li>
+            <li>Wait for deployment to complete and choose <strong>Browse Website</strong>.</li>
+          </ol>
+        </section>
+
+        <section id="step5" class="section-card reveal">
+          <h2>Step 5: Validate in Azure</h2>
+          <ol>
+            <li>Open your deployed HTTP endpoint from the Function App.</li>
+            <li>Test a known product, for example: <code>/api/HttpProductLookup?productId=1001</code>.</li>
+            <li>Test an unknown product, for example: <code>/api/HttpProductLookup?productId=9999</code>, and verify you get a <strong>404 Not Found</strong> response.</li>
+            <li>Confirm logs in Function App -> Monitoring -> Log stream or Application Insights.</li>
+          </ol>
+        </section>
+
+        <section id="step6" class="section-card reveal">
+          <h2>Step 6: Enforce Function Key Security, Redeploy, and Retest</h2>
+          <ol>
+            <li>Open <code>HttpProductLookupFunction.cs</code> and change the trigger auth level from <strong>Anonymous</strong> to <strong>Function</strong>:</li>
+          </ol>
+          <pre class="code" data-lang="csharp">[Function("HttpProductLookup")]
+public IActionResult Run([HttpTrigger(AuthorizationLevel.Function, "get", "post")] HttpRequest req)</pre>
+          <ol start="2">
+            <li>Deploy again from VS Code: open the Azure view, go to <strong>Workspace</strong>, select your <strong>Azure Functions</strong> project, then choose <strong>Deploy to Azure</strong>.</li>
+            <li>Retest <strong>without</strong> a key first. Expected result: request is rejected (typically <strong>401 Unauthorized</strong> or <strong>403 Forbidden</strong>).</li>
+            <li>Get a function key from Azure Portal: <strong>Function App -> Functions -> HttpProductLookup -> Function Keys</strong>.</li>
+            <li>Call the API using one of these secured options:</li>
+          </ol>
+          <pre class="code" data-lang="text">Option A (query string)
+https://&lt;your-function-app&gt;.azurewebsites.net/api/HttpProductLookup?productId=1001&amp;code=&lt;function-key&gt;
+
+Option B (header)
+x-functions-key: &lt;function-key&gt;</pre>
+          <ol start="6">
+            <li>Verify valid key requests succeed and invalid or missing key requests fail.</li>
+          </ol>
+          <p><strong>Important:</strong> after switching to <strong>Function</strong> auth level, sharing the endpoint URL alone is no longer enough. You must include a valid function key.</p>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="index.html"><small>Back</small><strong>&larr; .NET Demo Labs</strong></a>
+          <a class="next" href="dotnet-lab02-timer-daily-report-vscode.html"><small>Next lab</small><strong>Lab 02 &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#prerequisites">Required Downloads and Tools</a>
+        <a href="#step1">Step 1: Create a New Project</a>
+        <a href="#step2">Step 2: Replace Function Code</a>
+        <a href="#step3">Step 3: Run and Debug</a>
+        <a href="#step4">Step 4: Deploy from VS Code</a>
+        <a href="#step5">Step 5: Validate in Azure</a>
+        <a href="#step6">Step 6: Enforce Function Key Security</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

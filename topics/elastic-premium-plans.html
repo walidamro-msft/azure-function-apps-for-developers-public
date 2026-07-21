@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elastic Premium (EP) Plans &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="A deep dive into the Azure Functions Elastic Premium (EP1, EP2, EP3) hosting plan — instance sizes, the current per-vCPU / per-GB billing model, always-ready and pre-warmed instances, scaling, and networking." />
+
+  <!-- Apply saved theme before first paint to avoid a flash. -->
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      } else {
+        document.documentElement.setAttribute("data-theme",
+          window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+
+  <!-- Premium plan content is colour-coded orange throughout, matching the hosting legend. -->
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="elastic-premium-plans">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span>
+      <span>Topics</span><span class="sep">/</span>
+      <span>Elastic Premium Plans</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Azure Functions Elastic Premium (EP) Plans</h1>
+      <p class="subtitle">
+        The Elastic Premium plan gives function apps dedicated, always-warm compute with no cold start,
+        virtual-network access, and longer run durations &mdash; while still scaling out elastically on
+        demand. This page covers the current <strong>EP1 / EP2 / EP3</strong> instance sizes, the
+        modern per-vCPU / per-GB billing model, and how always-ready and pre-warmed instances work.
+      </p>
+      <div class="audience">
+        <span>Cloud Architects</span>
+        <span>Platform Engineers</span>
+        <span>Azure Developers</span>
+      </div>
+      <div class="legend" aria-label="Plan color legend">
+        <div class="legend-item"><span class="swatch premium"></span> Elastic Premium</div>
+      </div>
+      <p class="calc-pricing-note" style="margin-top:14px;">
+        Prices on this page are <strong>East US, pay-as-you-go</strong> list rates captured from the
+        official <a href="https://azure.microsoft.com/pricing/details/functions/" target="_blank" rel="noopener noreferrer">Azure Functions pricing</a>
+        page and the <a href="https://learn.microsoft.com/azure/azure-functions/functions-premium-plan" target="_blank" rel="noopener noreferrer">Premium plan documentation</a>.
+        They are estimates only and change over time and by region &mdash; always confirm against the live pricing page.
+      </p>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+
+        <section id="overview" class="card">
+          <h2>What the Elastic Premium Plan Is</h2>
+          <p>
+            The <strong>Elastic Premium</strong> plan (often shortened to <strong>EP</strong>) is the
+            dedicated, pre-warmed hosting tier for Azure Functions. It uses the <strong>same
+            event-driven scaling engine</strong> as the Consumption and Flex Consumption plans, but it
+            keeps a configurable number of instances <strong>always running</strong>, so your functions
+            avoid cold starts and can reach private resources over a virtual network.
+          </p>
+          <div class="callout">
+            <strong>EP, not P:</strong> Elastic Premium SKUs start with the letter <strong>&ldquo;E&rdquo;</strong>
+            &mdash; <code>EP1</code>, <code>EP2</code>, <code>EP3</code>. SKUs that start with
+            <strong>&ldquo;P&rdquo;</strong> (such as <code>P1v3</code>) are <em>Dedicated</em> App Service
+            plans, <strong>not</strong> Elastic Premium &mdash; they do not scale elastically and can
+            increase your costs. See the <a href="app-service-plans.html">App Service Plans</a> topic for those.
+          </div>
+          <ul>
+            <li><strong>No cold start</strong> &mdash; always-ready and pre-warmed instances keep code hot.</li>
+            <li><strong>Virtual network connectivity</strong> &mdash; reach private databases, storage, and APIs.</li>
+            <li><strong>Longer run durations</strong> &mdash; 30-minute default, configurable to unbounded.</li>
+            <li><strong>Choice of instance sizes</strong> &mdash; EP1 / EP2 / EP3 (1&ndash;4 vCPU).</li>
+            <li><strong>Elastic scale-out</strong> &mdash; up to 100 instances (Windows; Linux varies by region).</li>
+            <li><strong>High-density hosting</strong> &mdash; run multiple function apps on one plan.</li>
+            <li><strong>Linux container support</strong> &mdash; deploy custom container images.</li>
+          </ul>
+        </section>
+
+        <section id="instance-sizes" class="card">
+          <h2>Instance Sizes (EP1 / EP2 / EP3)</h2>
+          <p>
+            When you create or scale a Premium plan you choose from three instance sizes. You are billed
+            for the <strong>total cores and memory provisioned</strong>, per second, for each instance
+            allocated to you. Note that current Premium instances include <strong>250&nbsp;GB</strong> of
+            storage &mdash; larger than the legacy plans many slides still show.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Elastic Premium instance sizes">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>vCPU (Cores)</th>
+                  <th>Memory</th>
+                  <th>Storage</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>EP1</strong></td>
+                  <td>1</td>
+                  <td>3.5 GB</td>
+                  <td>250 GB</td>
+                </tr>
+                <tr>
+                  <td><strong>EP2</strong></td>
+                  <td>2</td>
+                  <td>7 GB</td>
+                  <td>250 GB</td>
+                </tr>
+                <tr>
+                  <td><strong>EP3</strong></td>
+                  <td>4</td>
+                  <td>14 GB</td>
+                  <td>250 GB</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Memory note:</em> running on a larger instance does not automatically mean your app uses
+            all of it. For example, a Node.js app is bound by the V8 heap limit &mdash; raise it with the
+            app setting <code>languageWorkers:node:arguments</code> set to
+            <code>--max-old-space-size=&lt;MB&gt;</code>. For plans with more than 4&nbsp;GB of memory, set
+            the platform bitness to <strong>64-bit</strong>.
+          </p>
+        </section>
+
+        <section id="billing-model" class="card">
+          <h2>Current Billing Model (Per vCPU + Per GB)</h2>
+          <p>
+            Older training material lists each EP size as a single fixed monthly price. The
+            <strong>current</strong> Premium plan instead bills on <strong>core seconds and memory</strong>
+            allocated across instances &mdash; <strong>there is no per-execution charge</strong>. Because
+            <strong>at least one instance is always allocated</strong>, a Premium plan has a minimum
+            monthly cost whether your functions are busy or idle.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Elastic Premium metered rates (East US, pay-as-you-go)">
+              <thead>
+                <tr>
+                  <th>Meter</th>
+                  <th>Pay-as-you-go</th>
+                  <th>1- &amp; 3-year savings plan (~17% off)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>vCPU duration</td>
+                  <td>$126.29 per vCPU / month</td>
+                  <td>$104.83 per vCPU / month</td>
+                </tr>
+                <tr>
+                  <td>Memory duration</td>
+                  <td>$8.979 per GB / month</td>
+                  <td>$7.453 per GB / month</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="margin-top:16px;">Estimated Minimum Monthly Cost per Size</h3>
+          <p>
+            Applying those rates to a <strong>single always-on instance</strong> of each size
+            (<code>vCPU &times; $126.29 + GB &times; $8.979</code>) gives the approximate floor cost below.
+            Real bills scale up with always-ready count and elastic burst, and down with a savings plan.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Estimated minimum monthly cost per Elastic Premium size">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>Compute</th>
+                  <th>Est. pay-as-you-go / month</th>
+                  <th>Est. with savings plan / month</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>EP1</strong></td>
+                  <td>1 vCPU + 3.5 GB</td>
+                  <td>&asymp; $157.72</td>
+                  <td>&asymp; $130.91</td>
+                </tr>
+                <tr>
+                  <td><strong>EP2</strong></td>
+                  <td>2 vCPU + 7 GB</td>
+                  <td>&asymp; $315.43</td>
+                  <td>&asymp; $261.81</td>
+                </tr>
+                <tr>
+                  <td><strong>EP3</strong></td>
+                  <td>4 vCPU + 14 GB</td>
+                  <td>&asymp; $630.87</td>
+                  <td>&asymp; $523.63</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Why this matters:</em> the metered model means a plan with <strong>multiple always-ready
+            instances</strong> bills for every one of them continuously. A plan that elastically bursts to
+            extra instances only pays for those instances <strong>per second while they are allocated</strong>.
+            The <strong>Azure savings plan for compute</strong> (1- or 3-year commitment) trims roughly
+            <strong>17%</strong> off these rates.
+          </p>
+        </section>
+
+        <section id="cold-start" class="card">
+          <h2>Eliminating Cold Starts</h2>
+          <p>
+            Premium removes cold starts with two complementary features that work together as load grows.
+          </p>
+          <div class="plan-grid">
+            <article class="plan-box premium">
+              <h3>Always Ready Instances</h3>
+              <ul>
+                <li>Pre-allocated, unaffected by scaling</li>
+                <li>Set per app (max 20 per app)</li>
+                <li>Always billed &mdash; sets the plan minimum</li>
+              </ul>
+            </article>
+            <article class="plan-box premium">
+              <h3>Pre-warmed Instances</h3>
+              <ul>
+                <li>A warm buffer used during scale-out</li>
+                <li>Default count is 1 (keep it for most apps)</li>
+                <li>Activated only after all active instances are in use</li>
+              </ul>
+            </article>
+          </div>
+          <p style="margin-top:10px;">
+            Incoming events route first to <strong>always-ready</strong> instances. As those become busy, a
+            <strong>pre-warmed</strong> instance is swapped in to take new load while another pre-warmed
+            buffer is provisioned behind it &mdash; repeating until the maximum is reached. This keeps the
+            first request on each new instance from paying a cold-start penalty.
+          </p>
+        </section>
+
+        <section id="scaling" class="card">
+          <h2>Elastic Scaling &amp; Plan Sizing</h2>
+          <p>
+            Premium uses the same rapid, event-driven scaling logic as Consumption and Flex Consumption,
+            but scaling happens <strong>between a minimum and a maximum burst limit</strong> that you set
+            on the plan.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Elastic Premium scaling settings">
+              <thead>
+                <tr>
+                  <th>Setting</th>
+                  <th>Meaning</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Minimum instances</td>
+                  <td>Always-allocated floor for the plan</td>
+                  <td>At least 1; auto-calculated from the always-ready counts of apps in the plan</td>
+                </tr>
+                <tr>
+                  <td>Maximum burst limit</td>
+                  <td>Plan-wide ceiling for elastic scale-out</td>
+                  <td>Up to 100 on Windows; Linux ceiling varies by region (20&ndash;100)</td>
+                </tr>
+                <tr>
+                  <td>App scale-out limit</td>
+                  <td>Per-app cap within the plan</td>
+                  <td>Cannot exceed the plan maximum burst</td>
+                </tr>
+                <tr>
+                  <td>Always-ready per app</td>
+                  <td>Hot instances dedicated to one app</td>
+                  <td>Maximum 20 per app</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Region note:</em> the maximum scale-out value depends on region and OS. Windows commonly
+            reaches <strong>100</strong>; Linux ranges from <strong>20 to 100</strong> depending on region
+            (for example East US, Central US, West Europe, and UK South support 100 on Linux). Always check
+            the current limit for your target region.
+          </p>
+        </section>
+
+        <section id="run-duration" class="card">
+          <h2>Run Duration &amp; Networking</h2>
+          <p>
+            Two of the biggest reasons to move off Consumption are <strong>longer execution time</strong>
+            and <strong>private network access</strong> &mdash; both first-class on Premium.
+          </p>
+          <div class="table-wrap">
+            <table aria-label="Elastic Premium run duration and networking capabilities">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>Elastic Premium</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Default timeout</td>
+                  <td><span class="chip chip-success">30 min</span></td>
+                  <td>Up from the 10-minute hard cap on Consumption</td>
+                </tr>
+                <tr>
+                  <td>Maximum timeout</td>
+                  <td><span class="chip chip-success">Unbounded</span></td>
+                  <td>Set <code>functionTimeout</code> to <code>-1</code> in <code>host.json</code></td>
+                </tr>
+                <tr>
+                  <td>VNet integration (outbound)</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Needs a subnet with at least ~100 available IP addresses</td>
+                </tr>
+                <tr>
+                  <td>Private endpoints (inbound)</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Plus IP restrictions to limit incoming traffic</td>
+                </tr>
+                <tr>
+                  <td>Linux containers</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Deploy custom container images</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">
+            <em>Unbounded run-time caveats:</em> platform upgrades can trigger a managed shutdown (10-minute
+            grace), an idle timer stops a worker after <strong>60 minutes</strong> with no executions, and
+            scale-in or slot swaps can also halt long-running work. Design long jobs to be
+            <strong>restartable and idempotent</strong>.
+          </p>
+        </section>
+
+        <section id="when-to-use" class="card">
+          <h2>When to Choose Elastic Premium</h2>
+          <div class="cheat">
+            <article class="cheat-item">
+              <h3>Choose Elastic Premium when&hellip;</h3>
+              <p>You need dedicated warm capacity, no cold start, stronger compute, VNet access, or run durations beyond 10 minutes &mdash; with serverless-style elastic scale on top.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Prefer Flex Consumption when&hellip;</h3>
+              <p>Your workload is spiky and idle-heavy, scale-to-zero economics matter more than a guaranteed warm baseline, and you are happy on Linux.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Prefer App Service when&hellip;</h3>
+              <p>You already operate App Service plans and want fixed VM-style capacity with full SKU control &mdash; see <a href="app-service-plans.html">App Service Plans</a>.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Mind the always-on cost</h3>
+              <p>Every Premium plan bills for at least one instance continuously. Steady, high-utilization workloads amortize this well; rarely-used apps may be cheaper on a scale-to-zero plan.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Commit to save</h3>
+              <p>Apply the Azure savings plan for compute (1- or 3-year) for roughly 17% off the vCPU and memory meters when your baseline is predictable.</p>
+            </article>
+            <article class="cheat-item">
+              <h3>Size before you commit</h3>
+              <p>Start at EP1 and scale up to EP2 / EP3 only when CPU or memory headroom demands it. Right-size the always-ready count to your true warm baseline.</p>
+            </article>
+          </div>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="flex-consumption-plans.html"><small>Previous</small><strong>&larr; Flex Consumption Plan</strong></a>
+          <a class="next" href="app-service-plans.html"><small>Next</small><strong>App Service Plans &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#overview">What It Is</a>
+        <a href="#instance-sizes">Instance Sizes</a>
+        <a href="#billing-model">Billing Model</a>
+        <a href="#cold-start">Eliminating Cold Starts</a>
+        <a href="#scaling">Elastic Scaling</a>
+        <a href="#run-duration">Run Duration &amp; Networking</a>
+        <a href="#when-to-use">When to Choose</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

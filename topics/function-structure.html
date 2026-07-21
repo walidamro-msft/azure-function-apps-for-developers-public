@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Function App Structure &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="How Azure Functions are organized for deployment: functions inside a function app, the hosting plan boundary, the required storage account, and multi-app deployment models on App Service and Elastic Premium plans." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <style>
+    /* ---- Function App Structure: theme-aware diagram palette ----
+       Saturated Azure-blue / cyan / indigo nodes (white labels, constant across
+       themes) sit on layered slate-blue container tints. Container fills and titles
+       flip between light and dark mode. Selectors are keyed on Mermaid's generated
+       cluster element ids (which end in the subgraph name) and on the classDef name
+       added to each node, and use !important to win over the shared theme rules. */
+
+    /* Node labels stay white on the saturated node fills in BOTH themes.
+       Scoped to g.node so subgraph (cluster) titles are not affected. */
+    html[data-theme] .mermaid g.node .nodeLabel, html[data-theme] .mermaid g.node .nodeLabel * {
+      fill: #ffffff !important; color: #ffffff !important; font-weight: 600 !important;
+    }
+    /* Container (subgraph) titles: dark on light tints, light on dark tints. */
+    .mermaid .cluster-label, .mermaid .cluster-label * {
+      fill: #16233a !important; color: #16233a !important; font-weight: 700 !important;
+    }
+    html[data-theme="dark"] .mermaid .cluster-label, html[data-theme="dark"] .mermaid .cluster-label * {
+      fill: #dce9fb !important; color: #dce9fb !important;
+    }
+
+    /* Container fills - LIGHT mode (outer -> mid -> inner get progressively deeper). */
+    .mermaid g.cluster[id$="-HOST"] > rect,
+    .mermaid g.cluster[id$="-PLAN"] > rect,
+    .mermaid g.cluster[id$="-SVRLESS"] > rect { fill: #eaf1fb !important; stroke: #9db6e0 !important; }
+    .mermaid g.cluster[id$="-DEDI"] > rect { fill: #f1ecfb !important; stroke: #c2abe6 !important; }
+    .mermaid g.cluster[id$="-AS1"] > rect,
+    .mermaid g.cluster[id$="-AS2"] > rect { fill: #d6e6f7 !important; stroke: #6f9bd1 !important; }
+    .mermaid g.cluster[id$="-APP"] > rect,
+    .mermaid g.cluster[id$="-APP1"] > rect,
+    .mermaid g.cluster[id$="-APP2"] > rect { fill: #c1dbf5 !important; stroke: #3f87cc !important; }
+
+    /* Container fills - DARK mode. */
+    html[data-theme="dark"] .mermaid g.cluster[id$="-HOST"] > rect,
+    html[data-theme="dark"] .mermaid g.cluster[id$="-PLAN"] > rect,
+    html[data-theme="dark"] .mermaid g.cluster[id$="-SVRLESS"] > rect { fill: #13243d !important; stroke: #37527e !important; }
+    html[data-theme="dark"] .mermaid g.cluster[id$="-DEDI"] > rect { fill: #241a3a !important; stroke: #5a4684 !important; }
+    html[data-theme="dark"] .mermaid g.cluster[id$="-AS1"] > rect,
+    html[data-theme="dark"] .mermaid g.cluster[id$="-AS2"] > rect { fill: #1a3556 !important; stroke: #3f6699 !important; }
+    html[data-theme="dark"] .mermaid g.cluster[id$="-APP"] > rect,
+    html[data-theme="dark"] .mermaid g.cluster[id$="-APP1"] > rect,
+    html[data-theme="dark"] .mermaid g.cluster[id$="-APP2"] > rect { fill: #214a78 !important; stroke: #4f8bc4 !important; }
+  </style>
+</head>
+<body data-root=".." data-active="function-structure">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Function App Structure</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Function App Structure</h1>
+      <p class="subtitle">How your functions are packaged and deployed: individual functions live inside a function app, the function app runs inside a hosting plan, and every function app is backed by a storage account.</p>
+      <div class="badge-row"><span class="badge">Language-agnostic</span><span class="badge">Deployment</span><span class="badge">Structure</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="anatomy" class="section-card reveal">
+          <h2>Anatomy of a Function App</h2>
+          <p>
+            A <strong>function</strong> is a single unit of code with one trigger. One or more functions are grouped
+            into a <strong>function app</strong> &mdash; the unit of <em>deployment, configuration, and scaling</em>.
+            The function app runs inside a <strong>hosting plan</strong>, and a <strong>storage account</strong>
+            backs the app for triggers state, the deployment package, logs, and runtime coordination.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  STG["<img src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Storage"]:::storage
+    subgraph HOST["Hosting"]
+      direction TB
+      subgraph APP["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Function App"]
+        direction LR
+        F1["Function 1"]:::fn
+        F2["Function 2"]:::fn
+        F3["Function 3"]:::fn
+        F4["Function 4"]:::fn
+        F5["Function 5"]:::fn
+        FN["Function ..n"]:::fn
+      end
+    end
+    STG ==> APP
+
+    classDef storage fill:#0a93b8,stroke:#076e8a,stroke-width:1.5,color:#ffffff;
+    classDef fn fill:#0e6fc4,stroke:#0a4f8f,stroke-width:1.5,color:#ffffff;
+            </pre>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--muted); margin-top: 10px;">
+            The storage account is required for nearly every plan. It holds the run-from-package deployment artifact,
+            trigger checkpoints (timer, blob, Event Hubs leases), key management, and host coordination state.
+          </p>
+        </section>
+
+        <section id="boundary" class="section-card reveal">
+          <h2>What the Function App Boundary Gives You</h2>
+          <p>Everything in a function app is shared across its functions &mdash; this is what makes the function app, not the individual function, the deployment unit.</p>
+          <div class="cheat" style="margin-top:12px;">
+            <div class="cheat-item"><h3>Shared runtime &amp; language</h3><p>All functions in an app share one language stack and Functions runtime version.</p></div>
+            <div class="cheat-item"><h3>Shared configuration</h3><p>App settings, connection strings, and identity apply to every function in the app.</p></div>
+            <div class="cheat-item"><h3>Shared scaling</h3><p>The app scales as a whole; instances run all of the app's functions together.</p></div>
+            <div class="cheat-item"><h3>Shared deployment</h3><p>You deploy the whole app as one package &mdash; not function by function.</p></div>
+            <div class="cheat-item"><h3>One storage account</h3><p>A single backing storage account serves the app's runtime needs.</p></div>
+            <div class="cheat-item"><h3>One security boundary</h3><p>Managed identity, networking, and access controls are set at the app level.</p></div>
+          </div>
+          <div class="callout" style="margin-top:14px;">
+            <strong>Design tip:</strong> Group functions that share a lifecycle, scaling profile, and security
+            boundary into the same app. Split latency-sensitive HTTP APIs away from heavy background processing so
+            they can scale &mdash; and be deployed &mdash; independently.
+          </div>
+        </section>
+
+        <section id="multi-app" class="section-card reveal">
+          <h2>App Service &amp; Elastic Premium Deployment Model</h2>
+          <p>
+            On <a href="app-service-plans.html">App Service</a> and <a href="elastic-premium-plans.html">Elastic
+            Premium</a> plans, the plan is a pool of dedicated compute. <strong>Multiple function apps can share a
+            single plan</strong> &mdash; each app still has its own configuration, identity, and storage account,
+            but they all run on the same underlying instances.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TB
+    subgraph PLAN["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service Plan / Elastic Premium"]
+      direction TB
+      subgraph AS1["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service 1"]
+        subgraph APP1["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Function App 1"]
+          direction LR
+          A1["Function 1"]:::fn
+          A2["Function 2"]:::fn
+          A3["Function 3"]:::fn
+          A4["Function 4"]:::fn
+          A5["Function 5"]:::fn
+          AN["Function ..n"]:::fn
+        end
+      end
+      subgraph AS2["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service n"]
+        subgraph APP2["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Function App n"]
+          direction LR
+          B1["Function 1"]:::fn
+          B2["Function 2"]:::fn
+          B3["Function 3"]:::fn
+          B4["Function 4"]:::fn
+          B5["Function 5"]:::fn
+          BN["Function ..n"]:::fn
+        end
+      end
+    end
+    A1 --> B1
+    linkStyle 0 stroke:transparent,stroke-width:0;
+
+    classDef fn fill:#0e6fc4,stroke:#0a4f8f,stroke-width:1.5,color:#ffffff;
+            </pre>
+          </div>
+          <ul>
+            <li><strong>Shared compute, isolated apps.</strong> Co-locating apps on one plan packs them onto the same instances to maximize utilization and control cost.</li>
+            <li><strong>Shared scaling pool.</strong> Apps on the plan compete for the same instances &mdash; a noisy app can starve neighbors, so co-locate only apps with compatible load profiles.</li>
+            <li><strong>Independent deployment.</strong> Each function app is deployed, versioned, and configured separately even when sharing a plan.</li>
+          </ul>
+        </section>
+
+        <section id="consumption-contrast" class="section-card reveal">
+          <h2>How Serverless Plans Differ</h2>
+          <p>
+            On <a href="flex-consumption-plans.html">Flex Consumption</a> and Consumption plans there is no
+            long-lived plan you manage: the platform allocates and de-allocates instances per app on demand. The
+            structure below highlights the contrast &mdash; serverless apps scale independently and can scale to zero,
+            while plan-based apps share a fixed pool.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TB
+    subgraph SVRLESS["Serverless (Flex / Consumption)"]
+      direction LR
+      SA["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App A"]:::fapp
+      SB["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App B"]:::fapp
+      SA -.per-app scale.-> IA["Dynamic Instances"]:::dyn
+      SB -.per-app scale.-> IB["Dynamic Instances"]:::dyn
+    end
+    subgraph DEDI["Dedicated (<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin:0 4px;'/> App Service / Premium)"]
+      direction LR
+      DA["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App A"]:::fapp
+      DB["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App B"]:::fapp
+      DA --> POOL["Shared Instance Pool"]:::pool
+      DB --> POOL
+    end
+
+    classDef fapp fill:#0e6fc4,stroke:#0a4f8f,stroke-width:1.5,color:#ffffff;
+    classDef dyn fill:#0a93b8,stroke:#076e8a,stroke-width:1.5,color:#ffffff;
+    classDef pool fill:#3b59b3,stroke:#2a3f80,stroke-width:1.5,color:#ffffff;
+            </pre>
+          </div>
+          <p>For the full decision logic across every plan, see <a href="hosting-plans.html">Hosting Plans</a>.</p>
+        </section>
+
+        <section id="guidance" class="section-card reveal">
+          <h2>Structuring for Deployment</h2>
+          <ul>
+            <li><strong>One app per deployable boundary.</strong> If two sets of functions release on different cadences, put them in separate apps.</li>
+            <li><strong>One storage account per app.</strong> Avoid sharing a storage account across function apps; it complicates key management and can cause host-id collisions.</li>
+            <li><strong>Co-locate on a plan only when load is compatible.</strong> Reserve dedicated plans for steady workloads; choose serverless for spiky or scale-to-zero needs.</li>
+            <li><strong>Keep configuration in app settings.</strong> Because settings are app-scoped, parameterize per environment and deploy identical code across dev/test/prod.</li>
+          </ul>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="fundamentals.html"><small>Previous</small><strong>&larr; Fundamentals</strong></a>
+          <a class="next" href="runtime-lifecycle.html"><small>Next</small><strong>Runtime Lifecycle &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#anatomy">Anatomy of a Function App</a>
+        <a href="#boundary">Function App Boundary</a>
+        <a href="#multi-app">Multi-App Deployment</a>
+        <a href="#consumption-contrast">Serverless vs Dedicated</a>
+        <a href="#guidance">Structuring for Deployment</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

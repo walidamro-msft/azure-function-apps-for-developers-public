@@ -1,0 +1,14 @@
+<Project>
+  <!--
+    Redirect build intermediates/output to a short path outside the repo tree.
+    The Functions Worker SDK generates a nested "WorkerExtensions" sub-build under
+    obj\<Configuration>\<TargetFramework>\WorkerExtensions\..., and this repo's folder
+    path is long enough that the combined path can exceed Windows' 260-char MAX_PATH
+    limit, causing MSB3030 "Could not copy file" errors. Moving obj/bin under a short
+    TEMP-based path avoids this without requiring any system-wide changes.
+  -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(TEMP)\az-func-demos\$(MSBuildProjectName)\obj\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(TEMP)\az-func-demos\$(MSBuildProjectName)\bin\</BaseOutputPath>
+  </PropertyGroup>
+</Project>

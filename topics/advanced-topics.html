@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced Topics &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Advanced Azure Functions architecture and operations topics: APIM, Logic Apps, load testing, HADR, scalability, version management, remote debugging, and custom containers." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="advanced-topics">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Advanced Topics</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Advanced Topics</h1>
+      <p class="subtitle">Operational and architectural deep dives for enterprise-ready Azure Functions workloads.</p>
+      <div class="badge-row"><span class="badge">Enterprise</span><span class="badge">Advanced</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="apim" class="section-card reveal">
+          <h2>APIM</h2>
+          <p>Azure API Management (APIM) gives your Azure Functions APIs a governed front door for security, reliability, and lifecycle control.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Centralizes cross-cutting API concerns such as authentication, rate limiting, caching, request validation, and response shaping.</li>
+            <li>Reduces risk by enforcing a consistent security and governance policy layer across all function-backed endpoints.</li>
+            <li>Improves API consumer experience with products, subscriptions, documentation, and versioned contracts.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Functions remain focused on business logic while APIM handles API gateway responsibilities.</li>
+            <li>APIM policies protect function apps from abusive traffic and accidental overload.</li>
+            <li>APIM revisions and versions let you evolve function APIs safely without forced client migrations.</li>
+          </ul>
+          <h3>Reference Architecture</h3>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  C[Client Apps] --> APIM["<img src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
+  APIM --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Functions"]
+  LT["<img src='../images/azure/02944-icon-service-Azure-Load-Testing.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Load Testing"] --> APIM
+  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+  APIM --> AI
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  classDef ops fill:#fff3e3,stroke:#ff8c00,stroke-width:2,color:#4a2a0a;
+  classDef monitor fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+  class C,APIM,FN azure;
+  class LT ops;
+  class AI monitor;
+            </pre>
+          </div>
+          <div class="callout"><strong>Design tip:</strong> Prefer exposing only APIM endpoints publicly and keep direct function URLs private when possible.</div>
+        </section>
+
+        <section id="logic-apps" class="section-card reveal">
+          <h2>Logic Apps</h2>
+          <p>Logic Apps complement Functions when you need low-code orchestration, connector-rich integration, and long-running workflow visibility.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Accelerates enterprise integration by using built-in connectors instead of custom plumbing for every SaaS or system dependency.</li>
+            <li>Makes long-running business workflows easier to observe, retry, and audit.</li>
+            <li>Improves delivery speed for business process changes that do not require deep code changes.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Use Functions for custom logic, transformations, and compute-heavy steps.</li>
+            <li>Use Logic Apps for orchestration, approvals, and connector-based integration across systems.</li>
+            <li>Define clear interfaces where Logic Apps call HTTP-triggered functions or enqueue function-driven work.</li>
+          </ul>
+        </section>
+
+        <section id="azure-load-testing" class="section-card reveal">
+          <h2>Azure Load Testing</h2>
+          <p>Azure Load Testing validates whether your function architecture meets performance goals under realistic traffic patterns.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Exposes scaling limits before production incidents happen.</li>
+            <li>Quantifies latency, throughput, and failure behavior under peak and burst traffic.</li>
+            <li>Supports release confidence with objective performance gates in CI/CD.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Verifies scale controller behavior for HTTP and event-driven triggers.</li>
+            <li>Reveals host-level bottlenecks such as cold starts, concurrency saturation, and downstream throttling.</li>
+            <li>Works best when correlated with Application Insights traces and dependency metrics from your function app.</li>
+          </ul>
+        </section>
+
+        <section id="hadr" class="section-card reveal">
+          <h2>HADR</h2>
+          <p>High Availability and Disaster Recovery (HADR) planning ensures your function workloads continue operating through zonal, regional, or dependency failures.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Reduces downtime impact and protects revenue, operations, and customer trust.</li>
+            <li>Aligns architecture decisions with recovery objectives (RTO/RPO) instead of assumptions.</li>
+            <li>Prevents disaster plans from becoming stale by validating them through drills.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Functions should stay stateless, with critical state in replicated, highly available data stores.</li>
+            <li>Function triggers and dependencies must be configured for region-aware failover where supported.</li>
+            <li>Operational runbooks should cover function app swap and failover patterns plus dependency restoration order.</li>
+          </ul>
+        </section>
+
+        <section id="scalability" class="section-card reveal">
+          <h2>Scalability</h2>
+          <p>Scalability decisions determine whether your function solution can absorb growth and burst traffic while maintaining reliable latency.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Prevents noisy-neighbor effects and protects downstream systems during spikes.</li>
+            <li>Improves cost efficiency by scaling the right components at the right time.</li>
+            <li>Supports predictable service levels as usage grows.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Tune per-trigger concurrency and host settings based on workload profile and backend constraints.</li>
+            <li>Use queue and event decoupling to smooth spikes and apply back-pressure safely.</li>
+            <li>Split function apps by scaling profile, SLA, and security boundary when needed.</li>
+          </ul>
+        </section>
+
+        <section id="version-management" class="section-card reveal">
+          <h2>Version Management</h2>
+          <p>Version management keeps APIs, runtime dependencies, and deployment artifacts stable while enabling controlled evolution.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Prevents breaking changes from unexpectedly impacting internal or external consumers.</li>
+            <li>Reduces production risk by making upgrades intentional and testable.</li>
+            <li>Supports compliance and traceability for audits and incident response.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Version HTTP routes and event schemas for function triggers explicitly.</li>
+            <li>Track Azure Functions runtime, extension bundle, and language worker updates in planned cycles.</li>
+            <li>Use slots and canary deployments to validate function behavior before full rollout.</li>
+          </ul>
+        </section>
+
+        <section id="remote-debugging" class="section-card reveal">
+          <h2>Remote Debugging</h2>
+          <p>Remote debugging is useful for targeted diagnostics, but it should be controlled to avoid performance and security impact.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Helps resolve complex production-like issues that logs alone cannot explain.</li>
+            <li>Avoids unnecessary service disruption by prioritizing low-impact diagnostics first.</li>
+            <li>Protects sensitive environments through strict access and time limits.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Use remote debugging sparingly on function apps and prefer staging environments first.</li>
+            <li>Rely on Application Insights, snapshots, and distributed tracing as your default troubleshooting workflow.</li>
+            <li>Apply least-privilege access controls and keep sessions short and auditable.</li>
+          </ul>
+        </section>
+
+        <section id="custom-containers" class="section-card reveal">
+          <h2>Custom Containers (Docker and Podman)</h2>
+          <p>Custom containers are the right choice when function workloads need OS-level customization, enterprise hardening, or portable runtime packaging.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Allows standardized, reproducible runtime environments across development, test, and production.</li>
+            <li>Supports organizations that require strict image governance and patching controls.</li>
+            <li>Improves portability for hybrid or multi-platform deployment models.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Run function apps in custom containers on supported plans and hosting targets such as Azure Container Apps.</li>
+            <li>Keep base images minimal, patched, and vulnerability-scanned as part of CI/CD.</li>
+            <li>Use Docker or Podman locally to mirror production behavior and reduce environment drift.</li>
+          </ul>
+        </section>
+
+        <section id="networking-isolation" class="section-card reveal">
+          <h2>Networking and Isolation</h2>
+          <p>Network design is a core enterprise requirement for reducing attack surface and controlling data paths.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Protects workloads by restricting public exposure and enforcing private connectivity patterns.</li>
+            <li>Improves compliance posture by controlling ingress, egress, and segmentation boundaries.</li>
+            <li>Prevents data exfiltration risks with explicit outbound routing and policy control.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Use VNet integration and private endpoints for secure access to dependent services.</li>
+            <li>Constrain outbound traffic with NAT, firewall rules, and route controls where required.</li>
+            <li>Combine APIM and network controls so function apps can stay private when possible.</li>
+          </ul>
+        </section>
+
+        <section id="identity-secretless" class="section-card reveal">
+          <h2>Identity and Secretless Access</h2>
+          <p>Secretless design minimizes credential leakage and simplifies secure operations at scale.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Eliminates long-lived secrets from code, pipelines, and configuration where possible.</li>
+            <li>Reduces operational overhead of secret rotation and incident response.</li>
+            <li>Strengthens least-privilege enforcement through identity-based access controls.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Use system-assigned or user-assigned managed identities for service-to-service access.</li>
+            <li>Grant only required RBAC roles to Storage, Key Vault, Service Bus, Cosmos DB, and SQL.</li>
+            <li>Prefer identity-based connections in bindings and SDK clients over connection strings.</li>
+          </ul>
+        </section>
+
+        <section id="safe-rollouts" class="section-card reveal">
+          <h2>Deployment Strategies and Safe Rollouts</h2>
+          <p>Release safety patterns reduce production risk when shipping frequent changes.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Limits blast radius of bad releases and accelerates recovery.</li>
+            <li>Provides measurable confidence before broad rollout.</li>
+            <li>Creates repeatable release discipline across teams and environments.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Use deployment slots for smoke validation and controlled swap strategies.</li>
+            <li>Apply canary and phased traffic patterns with APIM and environment routing.</li>
+            <li>Define health gates and rollback conditions using application telemetry.</li>
+          </ul>
+        </section>
+
+        <section id="cold-start-optimization" class="section-card reveal">
+          <h2>Cold Start and Startup Optimization</h2>
+          <p>Startup performance strongly influences API responsiveness and user experience.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Reduces p95/p99 latency spikes for infrequently invoked functions.</li>
+            <li>Improves user-facing response times and SLA consistency.</li>
+            <li>Prevents overprovisioning solely to hide startup inefficiencies.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Choose hosting plans aligned to latency requirements and traffic predictability.</li>
+            <li>Reduce startup work by trimming dependencies and deferring heavy initialization.</li>
+            <li>Benchmark cold and warm paths separately, then optimize based on telemetry.</li>
+          </ul>
+        </section>
+
+        <section id="eventing-reliability" class="section-card reveal">
+          <h2>Eventing Reliability Patterns</h2>
+          <p>Event-driven reliability patterns prevent duplicate side effects, message loss, and stuck processing.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Improves correctness for at-least-once delivery systems.</li>
+            <li>Protects business workflows from poison messages and replay issues.</li>
+            <li>Supports resilient recovery under transient and downstream failures.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Design functions to be idempotent and safe under retries.</li>
+            <li>Use dead-letter queues, poison handling, and backoff policies for robust processing.</li>
+            <li>Apply outbox and compensating patterns when crossing system boundaries.</li>
+          </ul>
+        </section>
+
+        <section id="observability-maturity" class="section-card reveal">
+          <h2>Observability Maturity (SLOs and Distributed Tracing)</h2>
+          <p>Advanced observability shifts operations from reactive debugging to proactive reliability management.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Links technical metrics to user impact through clear SLI and SLO definitions.</li>
+            <li>Speeds incident triage with end-to-end traceability across services.</li>
+            <li>Improves prioritization by focusing on high-impact reliability signals.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Use distributed tracing to correlate APIM, Function Apps, and downstream dependencies.</li>
+            <li>Build alerts on SLO-burn and error-budget signals, not only raw resource metrics.</li>
+            <li>Maintain response runbooks tied to the key telemetry paths for function workflows.</li>
+          </ul>
+        </section>
+
+        <section id="governance-multi-env" class="section-card reveal">
+          <h2>Governance and Multi-Environment Standards</h2>
+          <p>Governance standards ensure consistency as serverless estates grow across teams and subscriptions.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Prevents configuration drift and operational inconsistency across environments.</li>
+            <li>Enforces naming, tagging, policy, and ownership conventions.</li>
+            <li>Simplifies compliance and audit readiness for cloud workloads.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Standardize app settings, identity patterns, and monitoring baselines for all function apps.</li>
+            <li>Define promotion paths across dev, test, and production with controlled approvals.</li>
+            <li>Use policy guardrails to prevent insecure or noncompliant function deployments.</li>
+          </ul>
+        </section>
+
+        <section id="cost-optimization" class="section-card reveal">
+          <h2>Cost Optimization for Function Apps</h2>
+          <p>Cost optimization ensures serverless remains efficient as scale and workload diversity increase.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Avoids hidden spend from inefficient triggers, retries, and long-running executions.</li>
+            <li>Improves ROI by aligning plan choice and configuration with actual workload behavior.</li>
+            <li>Enables ongoing FinOps decisions with reliable usage and cost insights.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Optimize trigger settings, batching, and execution duration to reduce compute waste.</li>
+            <li>Choose hosting plans based on latency needs, duty cycle, and traffic patterns.</li>
+            <li>Use telemetry and cost signals together to tune scale behavior and architecture choices.</li>
+          </ul>
+        </section>
+
+        <section id="durable-orchestration-advanced" class="section-card reveal">
+          <h2>Durable Functions Advanced Orchestration</h2>
+          <p>Advanced orchestration patterns help coordinate long-running workflows with reliability and clear state transitions.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Supports complex business processes that cannot be completed in a single short-lived function execution.</li>
+            <li>Improves reliability for fan-out and fan-in processing, external callbacks, and compensation flows.</li>
+            <li>Provides auditable workflow progress and deterministic replay behavior.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Use orchestrator, activity, and entity functions for stateful workflow coordination.</li>
+            <li>Apply sub-orchestrations and external events to model real business dependencies.</li>
+            <li>Design compensation paths to handle partial failures safely.</li>
+          </ul>
+        </section>
+
+        <section id="concurrency-throughput-engineering" class="section-card reveal">
+          <h2>Concurrency and Throughput Engineering</h2>
+          <p>Throughput engineering tunes concurrency to maximize performance without destabilizing downstream systems.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Prevents overload on databases, APIs, and messaging systems under sudden scale-out.</li>
+            <li>Improves latency consistency by balancing per-instance parallelism and system backpressure.</li>
+            <li>Enables predictable capacity planning for growth scenarios.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Tune host and trigger-level concurrency settings for each workload type.</li>
+            <li>Adjust batch sizes and prefetch to maximize safe throughput.</li>
+            <li>Validate limits under realistic load with dependent service constraints in mind.</li>
+          </ul>
+        </section>
+
+        <section id="dependency-resilience-backpressure" class="section-card reveal">
+          <h2>Dependency Resilience and Backpressure</h2>
+          <p>Backpressure and resilience controls keep workloads stable when dependencies are degraded or unavailable.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Prevents cascading failures across distributed systems.</li>
+            <li>Protects user experience during transient outages and degraded third-party dependencies.</li>
+            <li>Improves recovery speed by limiting queue explosion and retry storms.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Implement retry, timeout, and circuit-breaker patterns around external dependencies.</li>
+            <li>Throttle producers and consumers based on queue depth and downstream health.</li>
+            <li>Use dead-letter and quarantine strategies for persistent failures.</li>
+          </ul>
+        </section>
+
+        <section id="data-partitioning-hot-partitions" class="section-card reveal">
+          <h2>Data Partitioning and Hot Partition Mitigation</h2>
+          <p>Partition-aware design avoids bottlenecks in high-scale event and data processing systems.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Prevents hotspots that can throttle overall system throughput.</li>
+            <li>Improves scalability and predictable latency under skewed traffic patterns.</li>
+            <li>Reduces cost by preventing over-scaling caused by poor partition key choices.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Choose partition keys carefully for Event Hubs, Cosmos DB, and storage-backed workloads.</li>
+            <li>Balance event distribution to avoid single-partition saturation.</li>
+            <li>Monitor partition-level metrics and adjust routing strategies over time.</li>
+          </ul>
+        </section>
+
+        <section id="multi-region-active-active" class="section-card reveal">
+          <h2>Multi-Region Active-Active Patterns</h2>
+          <p>Active-active design increases resiliency and reduces latency for globally distributed workloads.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Maintains service continuity through regional failures.</li>
+            <li>Improves geographic latency by serving users from closer regions.</li>
+            <li>Reduces recovery time by avoiding cold standby activation delays.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Deploy function apps across multiple regions with coordinated traffic routing.</li>
+            <li>Design data consistency and idempotency strategies for cross-region execution.</li>
+            <li>Define failover and failback runbooks that include trigger and dependency behavior.</li>
+          </ul>
+        </section>
+
+        <section id="chaos-reliability-testing" class="section-card reveal">
+          <h2>Chaos and Reliability Testing</h2>
+          <p>Chaos testing validates that reliability controls actually work under fault conditions.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Reveals hidden failure modes before they happen in production.</li>
+            <li>Strengthens confidence in incident response and automated recovery behavior.</li>
+            <li>Improves architectural resilience through evidence-based fixes.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Inject dependency failures, latency, and throttling in test environments.</li>
+            <li>Validate retry, dead-letter, and rollback behavior for event-driven functions.</li>
+            <li>Exercise runbooks and observability signals during controlled game days.</li>
+          </ul>
+        </section>
+
+        <section id="platform-supply-chain-security" class="section-card reveal">
+          <h2>Platform Supply Chain Security</h2>
+          <p>Supply chain security protects application integrity from source to deployment artifact.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Reduces risk from vulnerable or tampered dependencies and build artifacts.</li>
+            <li>Supports compliance with traceability and provenance requirements.</li>
+            <li>Improves confidence in what is running in production.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Enforce dependency scanning and policy gates in CI/CD pipelines.</li>
+            <li>Use signed artifacts and image integrity checks for packaged deployments.</li>
+            <li>Maintain software bill of materials records for function app releases.</li>
+          </ul>
+        </section>
+
+        <section id="runtime-upgrade-readiness" class="section-card reveal">
+          <h2>Runtime Upgrade and End-of-Support Readiness</h2>
+          <p>Proactive upgrade readiness avoids emergency migrations and reduces operational risk.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Prevents service disruption from unsupported runtimes or dependencies.</li>
+            <li>Improves security posture by staying current with platform patches and fixes.</li>
+            <li>Enables predictable modernization planning instead of reactive fire drills.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Track Azure Functions runtime and extension bundle lifecycle timelines.</li>
+            <li>Test language worker upgrades in lower environments before promotion.</li>
+            <li>Use phased rollout strategies to validate compatibility safely.</li>
+          </ul>
+        </section>
+
+        <section id="tenant-isolation-saas" class="section-card reveal">
+          <h2>Tenant Isolation Patterns (SaaS)</h2>
+          <p>Tenant isolation patterns help multi-tenant solutions balance efficiency, security, and noisy-neighbor control.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Protects tenant data boundaries and performance guarantees.</li>
+            <li>Supports differentiated service tiers and compliance requirements.</li>
+            <li>Improves operational clarity for incident scope and blast radius.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Choose shared versus dedicated function app isolation based on risk and scale.</li>
+            <li>Apply tenant-aware throttling and routing controls at API and function layers.</li>
+            <li>Design telemetry and alerting to slice by tenant for faster troubleshooting.</li>
+          </ul>
+        </section>
+
+        <section id="ai-agent-integration" class="section-card reveal">
+          <h2>AI and Agent Integration with Functions</h2>
+          <p>Functions can serve as secure, scalable tool endpoints for AI workloads and agentic systems.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Enables controlled execution of business actions behind AI-driven workflows.</li>
+            <li>Provides governance and observability for high-risk automated decisions.</li>
+            <li>Improves reuse by exposing existing capabilities as well-defined tools.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Expose function endpoints as tool interfaces with strict validation and authorization.</li>
+            <li>Apply guardrails for input constraints, output shaping, and safe side effects.</li>
+            <li>Capture end-to-end traces for agent decisions and tool execution paths.</li>
+          </ul>
+        </section>
+
+        <section id="function-app-azure-openai-integration" class="section-card reveal">
+          <h2>Function App Azure OpenAI Integration (Portal Feature)</h2>
+          <p>The Azure OpenAI blade in Function App settings is a guided integration experience that helps connect your app to Azure OpenAI and an optional vector database for retrieval-augmented patterns.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Speeds up onboarding by centralizing the connection workflow in one place.</li>
+            <li>Reduces configuration mistakes by surfacing connection status and settings linkage.</li>
+            <li>Makes AI features easier to operationalize in existing function-based APIs and workflows.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Functions host HTTP or event-driven handlers that call Azure OpenAI for inference.</li>
+            <li>The integration maps to app settings your function runtime uses at execution time.</li>
+            <li>Optional vector database wiring supports RAG scenarios in function endpoints.</li>
+          </ul>
+          <h3>Recommended Setup Pattern</h3>
+          <ul>
+            <li>Prefer managed identity over key-based auth whenever supported by your architecture.</li>
+            <li>Keep model deployment names and endpoint settings environment-specific.</li>
+            <li>Apply APIM, private networking, and RBAC for production-grade protection.</li>
+            <li>Track token usage, latency, and failures with Application Insights and alerts.</li>
+          </ul>
+          <h3>Reference Architecture</h3>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  U[Client Apps] --> APIM["<img src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
+  APIM --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  FN --> AOAI["<img src='../images/azure/03438-icon-service-Azure-OpenAI.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure OpenAI"]
+  FN --> VDB[(Vector Database)]
+  AOAI --> FN
+  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  classDef data fill:#f5f7fb,stroke:#6b7280,stroke-width:2,color:#1f2937;
+  classDef monitor fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+  class U,APIM,FN,AOAI azure;
+  class VDB data;
+  class AI monitor;
+            </pre>
+          </div>
+          <div class="callout"><strong>Portal note:</strong> If the blade shows <em>Not connected</em>, complete the connection in App Settings and validate permissions on the chosen Azure OpenAI resource.</div>
+        </section>
+
+        <section id="function-app-vector-database-integration" class="section-card reveal">
+          <h2>Function App Vector Database Integration (Portal Feature)</h2>
+          <p>The Vector Database blade in Function App settings helps wire retrieval stores used by RAG workloads and exposes whether required connections are configured in app settings.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Centralizes vector-store setup checks for Azure AI Search, Cosmos DB for NoSQL, and Azure DocumentDB (MongoDB compatibility).</li>
+            <li>Reduces onboarding friction by showing connection state directly from the Function App context.</li>
+            <li>Improves reliability by making missing or misconfigured connection information visible early.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Function handlers use vector stores for retrieval, grounding, and context enrichment before model inference.</li>
+            <li>The blade points to app settings that your runtime and SDK code resolve at execution time.</li>
+            <li>Supports retrieval patterns for HTTP APIs, queue-driven processing, and agent tool endpoints hosted on Functions.</li>
+          </ul>
+          <h3>Recommended Setup Pattern</h3>
+          <ul>
+            <li>Start with one primary vector backend and standardize index naming and embedding model/version across environments.</li>
+            <li>Prefer managed identity and RBAC to access vector resources whenever supported.</li>
+            <li>Keep retrieval settings explicit: top-k, filters, hybrid search options, and timeout limits.</li>
+            <li>Track recall, latency, and cost to tune chunking, embeddings, and index schema.</li>
+          </ul>
+          <h3>Reference Architecture</h3>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  U[Client Apps] --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  FN --> V1["<img src='../images/azure/10044-icon-service-Cognitive-Search.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure AI Search Vector Index"]
+  FN --> V2["<img src='../images/azure/10121-icon-service-Azure-Cosmos-DB.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Cosmos DB Vector Store"]
+  FN --> V3[(DocumentDB Mongo Vector Store)]
+  FN --> AOAI["<img src='../images/azure/03438-icon-service-Azure-OpenAI.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure OpenAI"]
+  AOAI --> FN
+  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  classDef data fill:#f5f7fb,stroke:#6b7280,stroke-width:2,color:#1f2937;
+  classDef monitor fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+  class U,FN,AOAI azure;
+  class V1,V2,V3 data;
+  class AI monitor;
+            </pre>
+          </div>
+          <div class="callout"><strong>Portal note:</strong> If resources appear as <em>Not connected</em>, use the <em>View in App Settings</em> path to add the required connection settings and then validate access permissions.</div>
+        </section>
+
+        <section id="function-app-backups" class="section-card reveal">
+          <h2>Function App Backups (Portal Feature)</h2>
+          <p>The Backups blade provides restore points and schedule controls to improve recovery readiness for function app content and configuration artifacts.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Improves recovery options for accidental changes, bad deployments, or operational incidents.</li>
+            <li>Gives teams a consistent restore workflow with visible backup history and status.</li>
+            <li>Supports resilience planning by combining automatic and custom retention schedules.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Function apps can use automatic backups and optional custom backup schedules configured in the portal.</li>
+            <li>Restore actions help recover app-level artifacts quickly while data stores follow their own backup strategy.</li>
+            <li>Backups complement deployment slots and IaC by adding a fast rollback and recovery path.</li>
+          </ul>
+          <h3>Recommended Setup Pattern</h3>
+          <ul>
+            <li>Use automatic backups for baseline coverage, then add custom schedules for stricter RPO needs.</li>
+            <li>Store custom backups in a dedicated storage account with lifecycle and access controls.</li>
+            <li>Run periodic restore drills in non-production to validate RTO assumptions.</li>
+            <li>Document exactly what is and is not covered so teams do not confuse app backup with full data backup.</li>
+          </ul>
+          <h3>Reference Architecture</h3>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  OPS[Platform Ops] --> FB[Function App Backups]
+  FB --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  FB --> STG["<img src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Backup Storage"]
+  FB --> R[Restore Point History]
+  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  classDef data fill:#f5f7fb,stroke:#6b7280,stroke-width:2,color:#1f2937;
+  classDef monitor fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+  class OPS,FB,FN azure;
+  class STG,R data;
+  class AI monitor;
+            </pre>
+          </div>
+          <div class="callout"><strong>Portal note:</strong> Use the <em>Restore</em> action on a known-good backup and verify app health after restore before reopening traffic.</div>
+        </section>
+
+        <section id="function-app-custom-domains" class="section-card reveal">
+          <h2>Custom Domains (Portal Feature)</h2>
+          <p>The Custom domains blade controls domain mapping and certificate posture for public Function App endpoints.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Custom domains improve trust, branding, and certificate management for production APIs.</li>
+            <li>Domain ownership verification and TLS bindings harden external access to your API surface.</li>
+            <li>Consistent domain strategy simplifies client integration and API lifecycle management.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Domain mapping and TLS binding affect public API URLs used by function clients.</li>
+            <li>Function hosts often sit behind APIM or direct custom domain entry points.</li>
+            <li>Certificate and domain changes can impact callback endpoints and webhook integrations.</li>
+          </ul>
+          <h3>Recommended Setup Pattern</h3>
+          <ul>
+            <li>Use a custom domain with HTTPS and managed certificates for production endpoints.</li>
+            <li>Prefer a stable API domain per environment and avoid breaking URL changes.</li>
+            <li>Automate certificate renewal and monitor expiration proactively.</li>
+            <li>If APIM is used, prefer enforcing edge access through APIM domain.</li>
+          </ul>
+          <h3>Reference Architecture</h3>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  FE[Web Frontend on custom domain] --> APIM["<img src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
+  APIM --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  DNS[DNS Zone + Custom Domain] --> FE
+  TLS[Managed Certificate] --> FE
+  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  classDef policy fill:#fff3e3,stroke:#ff8c00,stroke-width:2,color:#4a2a0a;
+  classDef monitor fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+  class FE,APIM,FN,DNS azure;
+  class TLS policy;
+  class AI monitor;
+            </pre>
+          </div>
+          <div class="callout"><strong>Portal note:</strong> After changing domains or certificates, validate DNS propagation and TLS health before promoting traffic.</div>
+        </section>
+
+        <section id="function-app-cors" class="section-card reveal">
+          <h2>CORS (Portal Feature)</h2>
+          <p>The CORS blade defines which browser origins can call your Function App endpoints using cross-origin requests.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>CORS controls reduce browser-based abuse by allowing only approved origins.</li>
+            <li>Correct CORS policy prevents both blocked legitimate requests and accidental overexposure.</li>
+            <li>Explicit origin governance is essential for SPA and browser-based integrations.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Function HTTP endpoints are frequently consumed by browser apps that enforce CORS preflight checks.</li>
+            <li>Origin allowlists directly affect whether frontend applications can invoke function APIs.</li>
+            <li>Credentialed requests require careful alignment between client behavior and CORS settings.</li>
+          </ul>
+          <h3>Recommended Setup Pattern</h3>
+          <ul>
+            <li>Allow only explicit trusted origins, and avoid wildcard CORS in production.</li>
+            <li>Keep environment-specific origin lists separate for dev, test, and production.</li>
+            <li>Enable credentials only when required and ensure secure cookie/token handling.</li>
+            <li>If APIM is used, enforce CORS consistently at the chosen edge boundary.</li>
+          </ul>
+          <h3>Reference Architecture</h3>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  FE[Browser Client] --> APIM["<img src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
+  APIM --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  CORS[CORS Allowed Origins Policy] --> FN
+  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  classDef policy fill:#fff3e3,stroke:#ff8c00,stroke-width:2,color:#4a2a0a;
+  classDef monitor fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+  class FE,APIM,FN azure;
+  class CORS policy;
+  class AI monitor;
+            </pre>
+          </div>
+          <div class="callout"><strong>Portal note:</strong> After CORS changes, test preflight and authenticated browser calls from each allowed origin before promoting to production.</div>
+        </section>
+
+        <section id="function-app-events-preview" class="section-card reveal">
+          <h2>Events (Preview) (Portal Feature)</h2>
+          <p>The Events (preview) blade helps configure event-driven integration paths for your Function App using Azure Event Grid style subscriptions and destinations.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Simplifies wiring event producers to handlers without custom polling logic.</li>
+            <li>Improves responsiveness by triggering execution when changes happen in source systems.</li>
+            <li>Supports decoupled architectures that scale better under bursty event load.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Functions can act as event handlers that process Event Grid notifications and downstream workflows.</li>
+            <li>The blade exposes supported destinations such as Azure Function, Storage Queue, Event Hub, Web Hook, and Service Bus Queue.</li>
+            <li>Event subscriptions define filtering and routing rules that control function invocation scope.</li>
+          </ul>
+          <h3>Recommended Setup Pattern</h3>
+          <ul>
+            <li>Use event type and subject filters to reduce noise and control processing cost.</li>
+            <li>Keep handlers idempotent and validate retry and dead-letter behavior for delivery failures.</li>
+            <li>Use queues or hubs for buffering if downstream dependencies can throttle under spikes.</li>
+            <li>Track end-to-end event latency and failure rates with structured telemetry.</li>
+          </ul>
+          <h3>Reference Architecture</h3>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  SRC[Event Sources] --> EG["<img src='../images/azure/10215-icon-service-Event-Grid-Domains.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Event Grid"]
+  EG --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App Handler"]
+  EG --> SB["<img src='../images/azure/10836-icon-service-Azure-Service-Bus.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Service Bus Queue"]
+  EG --> EH["<img src='../images/azure/00039-icon-service-Event-Hubs.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Event Hub"]
+  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  classDef data fill:#f5f7fb,stroke:#6b7280,stroke-width:2,color:#1f2937;
+  classDef monitor fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+  class SRC,EG,FN azure;
+  class SB,EH data;
+  class AI monitor;
+            </pre>
+          </div>
+          <div class="callout"><strong>Portal note:</strong> Because this capability is preview, validate behavior and limits in non-production first, and document fallbacks for critical workloads.</div>
+        </section>
+
+        <section id="function-app-ai-preview" class="section-card reveal">
+          <h2>AI (Preview) (Portal Feature)</h2>
+          <p>The AI (preview) blade introduces two key experiences for Function Apps: MCP Server setup and Agents telemetry views backed by Application Insights.</p>
+          <h3>Why This Is Important</h3>
+          <ul>
+            <li>Makes AI-native development patterns discoverable directly from the Function App experience.</li>
+            <li>Simplifies MCP server onboarding for connecting agents to enterprise tools and APIs.</li>
+            <li>Adds operational visibility into agent usage, calls, tokens, and error rates.</li>
+          </ul>
+          <h3>How It Relates To Azure Functions</h3>
+          <ul>
+            <li>Functions can host MCP servers using the Functions programming model.</li>
+            <li>Functions-hosted agents emit telemetry to Application Insights for monitoring and troubleshooting.</li>
+            <li>The AI blade ties build-time patterns (MCP endpoints) to run-time signals (agent metrics).</li>
+          </ul>
+          <h3>Recommended Setup Pattern</h3>
+          <ul>
+            <li>Start with a minimal MCP tool surface and strict authorization policies.</li>
+            <li>Instrument your app with OpenTelemetry and Generative AI semantic conventions.</li>
+            <li>Define alert thresholds for error rate, token spikes, and failed tool invocations.</li>
+            <li>Validate preview capabilities in non-production before promoting critical workloads.</li>
+          </ul>
+          <h3>Reference Architecture</h3>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+  STUDIO["<img src='../images/azure/03513-icon-service-AI-Studio.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> AI Studio / Agent Client"] --> MCP["<img src='../images/azure/mcp.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> MCP Server"]
+  MCP --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  FN --> EXT[External Systems and APIs]
+  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+
+  classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+  classDef data fill:#f5f7fb,stroke:#6b7280,stroke-width:2,color:#1f2937;
+  classDef monitor fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+  class STUDIO,MCP,FN azure;
+  class EXT data;
+  class AI monitor;
+            </pre>
+          </div>
+          <div class="callout"><strong>Portal note:</strong> In the Agents tab, metrics rely on proper telemetry instrumentation; if no data appears, confirm Application Insights and OpenTelemetry configuration.</div>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="best-practices.html"><small>Previous</small><strong>&larr; Best Practices</strong></a>
+          <a class="next" href="../index.html#languages"><small>Next</small><strong>Choose a Language &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#apim">APIM</a>
+        <a href="#logic-apps">Logic Apps</a>
+        <a href="#azure-load-testing">Azure Load Testing</a>
+        <a href="#hadr">HADR</a>
+        <a href="#scalability">Scalability</a>
+        <a href="#version-management">Version Management</a>
+        <a href="#remote-debugging">Remote Debugging</a>
+        <a href="#custom-containers">Custom Containers</a>
+        <a href="#networking-isolation">Networking and Isolation</a>
+        <a href="#identity-secretless">Identity and Secretless Access</a>
+        <a href="#safe-rollouts">Deployment Strategies and Safe Rollouts</a>
+        <a href="#cold-start-optimization">Cold Start and Startup Optimization</a>
+        <a href="#eventing-reliability">Eventing Reliability Patterns</a>
+        <a href="#observability-maturity">Observability Maturity (SLOs and Distributed Tracing)</a>
+        <a href="#governance-multi-env">Governance and Multi-Environment Standards</a>
+        <a href="#cost-optimization">Cost Optimization for Function Apps</a>
+        <a href="#durable-orchestration-advanced">Durable Functions Advanced Orchestration</a>
+        <a href="#concurrency-throughput-engineering">Concurrency and Throughput Engineering</a>
+        <a href="#dependency-resilience-backpressure">Dependency Resilience and Backpressure</a>
+        <a href="#data-partitioning-hot-partitions">Data Partitioning and Hot Partition Mitigation</a>
+        <a href="#multi-region-active-active">Multi-Region Active-Active Patterns</a>
+        <a href="#chaos-reliability-testing">Chaos and Reliability Testing</a>
+        <a href="#platform-supply-chain-security">Platform Supply Chain Security</a>
+        <a href="#runtime-upgrade-readiness">Runtime Upgrade and End-of-Support Readiness</a>
+        <a href="#tenant-isolation-saas">Tenant Isolation Patterns (SaaS)</a>
+        <a href="#ai-agent-integration">AI and Agent Integration with Functions</a>
+        <a href="#function-app-azure-openai-integration">Function App Azure OpenAI Integration</a>
+        <a href="#function-app-vector-database-integration">Function App Vector Database Integration</a>
+        <a href="#function-app-backups">Function App Backups</a>
+        <a href="#function-app-custom-domains">Custom Domains</a>
+        <a href="#function-app-cors">CORS</a>
+        <a href="#function-app-events-preview">Events (Preview)</a>
+        <a href="#function-app-ai-preview">AI (Preview)</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

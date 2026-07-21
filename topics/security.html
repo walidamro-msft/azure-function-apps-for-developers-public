@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Secure Azure Functions: authentication and authorization, managed identities, secret management, and network isolation." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="security">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Security</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Security</h1>
+      <p class="subtitle">Protect functions and the resources they touch. These practices apply to every language and hosting plan.</p>
+      <div class="badge-row"><span class="badge">Language-agnostic</span><span class="badge">Zero secrets in code</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="authn-authz" class="section-card reveal">
+          <h2>Authentication &amp; Authorization</h2>
+          <ul>
+            <li>Prefer platform authentication (Easy Auth) or Microsoft Entra ID for HTTP-triggered APIs.</li>
+            <li>Use function-level authorization keys only for internal or low-risk endpoints; never as your only control for sensitive data.</li>
+            <li>Validate tokens, scopes, and roles inside the function for defense in depth.</li>
+            <li>Put a gateway (API Management / Front Door) in front of public APIs for throttling and WAF.</li>
+          </ul>
+        </section>
+
+        <section id="identity-provider" class="section-card reveal">
+          <h2>How to Add an Identity Provider</h2>
+          <p>Azure Functions uses the same built-in authentication flow as App Service. From the Azure portal, you add an identity provider to the function app and choose how unauthenticated requests should behave.</p>
+          <ol>
+            <li>Open your Function App in the Azure portal and go to <strong>Settings</strong> &gt; <strong>Authentication</strong>.</li>
+            <li>Select <strong>Add identity provider</strong>.</li>
+            <li>Choose a provider from the list. Common options include <strong>Microsoft</strong>, <strong>Google</strong>, <strong>GitHub</strong>, <strong>Facebook</strong>, <strong>X</strong>, <strong>Apple</strong>, and <strong>OpenID Connect</strong>.</li>
+            <li>For Microsoft sign-in, pick the tenant model that matches your audience, then create or reuse an app registration.</li>
+            <li>Set the redirect URI shown by the platform, review the authentication settings, and select <strong>Add</strong>.</li>
+          </ol>
+          <h3>What to configure for Microsoft</h3>
+          <ul>
+            <li><strong>Workforce configuration</strong> is best for employees and business guests in your organization.</li>
+            <li><strong>External configuration</strong> is for consumer or partner-facing apps that need an external tenant.</li>
+            <li>Use a client secret or managed identity for the app registration, and prefer the <code>/v2.0</code> issuer URL.</li>
+            <li>Set unauthenticated requests to <strong>HTTP 401 Unauthorized</strong> for APIs or <strong>HTTP 302 Found redirect</strong> for browser apps.</li>
+          </ul>
+          <p>After you add the provider, the sign-in endpoint becomes available under <code>/.auth/login/&lt;provider&gt;</code>, and App Service handles token validation, session cookies, and request headers for your app.</p>
+        </section>
+
+        <section id="app-keys" class="section-card reveal">
+          <h2>App Keys in Azure Functions</h2>
+          <p>App keys are shared secrets used by HTTP-triggered functions when authorization level is set to <code>Function</code> or <code>Admin</code>. They are useful for lightweight access control, but they should be combined with stronger security controls for production workloads.</p>
+          <h3>HTTP Authorization Levels</h3>
+          <p>For HTTP triggers, there are five authorization levels. Use them intentionally:</p>
+          <ul>
+            <li><strong>Anonymous</strong>: No function key required. Use for public endpoints only when another control is in place (for example, API Management + Entra ID, or App Service Authentication).</li>
+            <li><strong>Function</strong>: Requires a function key or host key. Good for service-to-service calls and internal automation where lightweight shared-secret auth is acceptable.</li>
+            <li><strong>Admin</strong>: Requires the master key (<code>_master</code>). Reserve for operational/admin endpoints and troubleshooting only; do not use for normal client traffic.</li>
+            <li><strong>User</strong>: Requires an authenticated user principal (typically via App Service Authentication / Easy Auth). Use for user-facing endpoints where identity and user context are required.</li>
+            <li><strong>System</strong>: Intended for platform/extension scenarios that rely on system keys (for example, extension-managed webhook flows). Avoid using this for custom public APIs.</li>
+          </ul>
+          <h3>Quick Selection Guide</h3>
+          <ul>
+            <li><strong>Public API with OAuth/JWT at gateway or Easy Auth</strong>: Use <code>Anonymous</code> at the function, enforce identity upstream, then validate scopes/roles in code.</li>
+            <li><strong>Internal endpoint with shared secret</strong>: Use <code>Function</code> with key rotation and network restrictions.</li>
+            <li><strong>Privileged app operations</strong>: Use <code>Admin</code> only for tightly controlled operational use.</li>
+            <li><strong>End-user identity required in app code</strong>: Use <code>User</code> with Entra ID and least-privilege app roles/scopes.</li>
+            <li><strong>Extension/platform callback paths</strong>: Use <code>System</code> only when the extension documentation explicitly requires it.</li>
+          </ul>
+          <h3>Key Types</h3>
+          <ul>
+            <li><strong>Function keys</strong>: Scoped to a single function endpoint and best for least-privilege client access.</li>
+            <li><strong>Host keys</strong>: App-wide keys that can invoke any function in the same Function App.</li>
+            <li><strong>Master key</strong> (<code>_master</code>): High-privilege key that can access admin endpoints. Reserve for operational/admin tasks only.</li>
+            <li><strong>System keys</strong>: Extension-managed keys used by platform integrations and extension-specific endpoints.</li>
+          </ul>
+          <h3>Default vs Master</h3>
+          <ul>
+            <li><code>default</code> usually refers to a standard function key or host key created by the platform.</li>
+            <li><code>_master</code> is different: it has elevated privileges and should never be embedded in client applications.</li>
+          </ul>
+          <h3>Recommended Practices</h3>
+          <ul>
+            <li>Prefer function keys over host keys unless cross-function access is truly required.</li>
+            <li>Rotate keys regularly and immediately after any suspected leakage.</li>
+            <li>Store key values in Key Vault, not in source code, scripts, or client-side apps.</li>
+            <li>For internet-facing APIs, prefer Entra ID and API Management policies over shared keys.</li>
+          </ul>
+          <p><em>Invocation note:</em> Callers can pass keys using either the <code>?code=</code> query string parameter or the <code>x-functions-key</code> header.</p>
+        </section>
+
+        <section id="managed-identity" class="section-card reveal">
+          <h2>Managed Identities</h2>
+          <p>Use managed identities to access Azure resources without storing credentials.</p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+    FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"] -->|Managed Identity| ENTRA["<img src='../images/azure/10227-icon-service-Entra-Managed-Identities.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Microsoft Entra ID"]
+    ENTRA -->|Token| FN
+    FN -->|Token-based auth| KV["<img src='../images/azure/10245-icon-service-Key-Vaults.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Key Vault"]
+    FN -->|Token-based auth| SB["<img src='../images/azure/10836-icon-service-Azure-Service-Bus.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Service Bus"]
+    FN -->|Token-based auth| ST["<img src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Storage"]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+    class FN,ENTRA azure;
+    class KV,SB,ST success;
+            </pre>
+          </div>
+        </section>
+
+        <section id="secrets" class="section-card reveal">
+          <h2>Secret Management</h2>
+          <ul>
+            <li>Store secrets in Azure Key Vault and reference them from app settings &mdash; never commit secrets to source control.</li>
+            <li>Rotate keys and connection strings regularly; prefer identity-based connections where supported.</li>
+            <li>Scope access with least privilege using Azure RBAC.</li>
+          </ul>
+        </section>
+
+        <section id="network" class="section-card reveal">
+          <h2>Network Isolation</h2>
+          <ul>
+            <li>Use VNet integration and private endpoints to keep traffic off the public internet.</li>
+            <li>Restrict inbound access with access restrictions and service tags.</li>
+            <li>Disable public network access for backends that only functions need to reach.</li>
+          </ul>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="architecture.html"><small>Previous</small><strong>&larr; Architecture</strong></a>
+          <a class="next" href="monitoring.html"><small>Next</small><strong>Monitoring &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#authn-authz">Authentication</a>
+        <a href="#identity-provider">Add Identity Provider</a>
+        <a href="#app-keys">App Keys</a>
+        <a href="#managed-identity">Managed Identities</a>
+        <a href="#secrets">Secret Management</a>
+        <a href="#network">Network Isolation</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

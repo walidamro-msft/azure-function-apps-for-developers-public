@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Architecture &middot; Azure Function Apps Workshop</title>
+  <meta name="description" content="Event-driven system design with Azure Functions: function app boundaries, durable workflows, and service integration patterns." />
+  <script>
+    (function () {
+      var t = localStorage.getItem("af-runtime-theme");
+      document.documentElement.setAttribute("data-theme",
+        (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="architecture">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Architecture</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Architecture</h1>
+      <p class="subtitle">Event-driven system design patterns that apply across every language. Decompose work into focused functions and connect them with messaging.</p>
+      <div class="badge-row"><span class="badge">Language-agnostic</span><span class="badge">Design patterns</span></div>
+    </header>
+
+    <div class="layout">
+      <main class="content">
+        <section id="event-driven" class="section-card reveal">
+          <h2>Event-Driven System Design</h2>
+          <p>Functions react to events from many sources and integrate with managed services without bespoke infrastructure.</p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+    HTTP[HTTP / API] --> APP
+  SB["<img src='../images/azure/10836-icon-service-Azure-Service-Bus.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Service Bus"] --> APP
+  EG["<img src='../images/azure/10215-icon-service-Event-Grid-Domains.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Event Grid"] --> APP
+  BLOB["<img src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Blob Storage"] --> APP
+  APP["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"] --> DB[(Database)]
+    APP --> Q[Queue / Topic]
+    APP --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+    class HTTP,SB,EG,BLOB,APP,Q azure;
+    class DB,AI success;
+            </pre>
+          </div>
+        </section>
+
+        <section id="boundaries" class="section-card reveal">
+          <h2>Function App Boundaries &amp; Decomposition</h2>
+          <ul>
+            <li>Group functions by lifecycle, scaling profile, and security boundary &mdash; not by convenience.</li>
+            <li>Keep each function small and single-purpose; compose with messaging instead of large monoliths.</li>
+            <li>Separate latency-sensitive HTTP APIs from heavy background processing so they can scale independently.</li>
+          </ul>
+        </section>
+
+        <section id="durable" class="section-card reveal">
+          <h2>Durable Workflows</h2>
+          <p>Durable Functions add stateful orchestration for long-running and coordinated work.</p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart TD
+    C[Client] --> O[Orchestrator]
+    O --> A1[Activity 1]
+    O --> A2[Activity 2]
+    O --> A3[Activity 3]
+    A1 --> O
+    A2 --> O
+    A3 --> O
+    O --> R[Aggregated Result]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+    class C,O,A1,A2,A3 azure;
+    class R success;
+            </pre>
+          </div>
+          <p>Common patterns: function chaining, fan-out/fan-in, async HTTP APIs, monitor, human interaction, and stateful aggregators.</p>
+        </section>
+
+        <section id="durable-under-the-hood" class="section-card reveal">
+          <h2>Durable Workflows: Under the Hood</h2>
+          <p>
+            Durable Functions uses event sourcing: each orchestration checkpoint appends history to durable storage,
+            then replays that history to rebuild state after wake-up, scale-out, or host restarts.
+          </p>
+          <div class="diagram-wrap">
+            <pre class="mermaid">
+flowchart LR
+    C[Client / Trigger] --> O[Orchestrator Function]
+    O --> Q1[Task Hub Control Queue]
+    Q1 --> D[Durable Dispatcher]
+
+    D --> H[(History Store)]
+    D --> I[(Instance State)]
+    D --> WQ[Task Hub Work-Item Queue]
+
+    WQ --> A[Activity Function]
+    A --> X[External Service / DB]
+    A --> RQ[Activity Result Message]
+
+    RQ --> D
+    D --> H
+    D --> O
+
+    D -->|Activity failed + retry policy| T[Durable Timer]
+    T --> Q1
+
+    H -. large payloads .-> B[(Blob Storage)]
+
+    classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
+    classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
+    classDef warn fill:#fff7e6,stroke:#f59e0b,stroke-width:2,color:#3b2f0a;
+    class C,O,Q1,D,WQ,A,RQ,T azure;
+    class H,I,B,X success;
+            </pre>
+          </div>
+          <ul>
+            <li><strong>Checkpointing:</strong> after each await/yield point, new orchestration events are persisted before more work is scheduled.</li>
+            <li><strong>Replay:</strong> when new events arrive, the orchestrator reruns from the start and reconstructs local state from the persisted history.</li>
+            <li><strong>Retries:</strong> failed activities can use retry policies (attempt count, interval, backoff, timeout); retries are scheduled through durable timers.</li>
+            <li><strong>Result durability:</strong> activity outputs and orchestration state are serialized into the durable backend so progress survives process or VM restarts.</li>
+          </ul>
+
+          <h3>When to use Durable Functions vs. regular Functions</h3>
+          <ul>
+            <li><strong>Use Durable Functions when:</strong> you need multi-step workflows, stateful coordination, long-running processes, human approvals, fan-out/fan-in, or reliable retries/checkpoints.</li>
+            <li><strong>Use regular Functions when:</strong> logic is short-lived, stateless, single-step, and you don't need orchestration state or replay semantics.</li>
+            <li><strong>Rule of thumb:</strong> if you would otherwise build your own workflow state machine with queues/tables and recovery logic, use Durable Functions.</li>
+          </ul>
+
+          <h3>HTTP Response: Management URIs</h3>
+          <p>
+            When you start a durable orchestration via an HTTP trigger (typically from an HTTP Starter function), 
+            Azure returns a <strong>202 Accepted</strong> response with a set of management URIs. These URIs allow 
+            you to query status, send events, terminate, or manage the orchestration lifecycle.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>URI Name</th>
+                  <th>HTTP Method</th>
+                  <th>Purpose</th>
+                  <th>Use Case</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>StatusQueryGetUri</strong></td>
+                  <td>GET</td>
+                  <td>Retrieve the current status and output of the orchestration instance.</td>
+                  <td>Poll to check if the workflow is running, completed, or failed; retrieve final results.</td>
+                </tr>
+                <tr>
+                  <td><strong>SendEventPostUri</strong></td>
+                  <td>POST</td>
+                  <td>Send an external event to a waiting orchestrator (e.g., human approval signal).</td>
+                  <td>Trigger human-in-the-loop workflows or external event handling.</td>
+                </tr>
+                <tr>
+                  <td><strong>TerminatePostUri</strong></td>
+                  <td>POST</td>
+                  <td>Force-terminate the orchestration instance immediately.</td>
+                  <td>Cancel long-running workflows or stop a stuck orchestration.</td>
+                </tr>
+                <tr>
+                  <td><strong>PurgeHistoryDeleteUri</strong></td>
+                  <td>DELETE</td>
+                  <td>Delete the execution history and instance state from durable storage.</td>
+                  <td>Clean up completed or failed orchestrations to save storage costs.</td>
+                </tr>
+                <tr>
+                  <td><strong>RestartPostUri</strong></td>
+                  <td>POST</td>
+                  <td>Restart the orchestration from the beginning with the original input.</td>
+                  <td>Retry a failed orchestration without manual resubmission.</td>
+                </tr>
+                <tr>
+                  <td><strong>SuspendPostUri</strong></td>
+                  <td>POST</td>
+                  <td>Pause the orchestration; no new activities will be scheduled.</td>
+                  <td>Temporarily halt a workflow for manual intervention or resource management.</td>
+                </tr>
+                <tr>
+                  <td><strong>ResumePostUri</strong></td>
+                  <td>POST</td>
+                  <td>Resume a suspended orchestration from the pause point.</td>
+                  <td>Restart a previously paused workflow.</td>
+                </tr>
+                <tr>
+                  <td><strong>RewindPostUri</strong></td>
+                  <td>POST</td>
+                  <td>Rewind the orchestration to a previous checkpoint for replay and recovery.</td>
+                  <td>Recover from activity failures without full restart.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Note:</strong> All URIs include a function access code for authentication. The response is returned 
+          immediately (202 status), allowing the client to poll the StatusQueryGetUri to track progress without blocking.</p>
+        </section>
+
+        <section id="integration" class="section-card reveal">
+          <h2>Service Integration &amp; Hosting Tradeoffs</h2>
+          <ul>
+            <li>Integrate with Storage, Service Bus, and Event Grid through bindings to minimize glue code.</li>
+            <li>Pick a hosting plan that matches the architecture &mdash; see <a href="hosting-plans.html">Hosting Plans</a>.</li>
+            <li>Design for idempotency and retries; messaging systems deliver at-least-once.</li>
+          </ul>
+        </section>
+
+        <section id="bindings" class="section-card reveal">
+          <h2>Integrated Services: Triggers &amp; Bindings</h2>
+          <p>
+            A <strong>trigger</strong> defines how a function is invoked (every function has exactly one).
+            <strong>Input bindings</strong> declaratively pass data <em>into</em> your function, and
+            <strong>output bindings</strong> let you write data <em>out</em> &mdash; all without hand-writing SDK
+            client, connection, and serialization code. Bindings are optional: a function can have zero, one, or
+            many input and output bindings, and you can always fall back to an Azure SDK client when you need more
+            control.
+          </p>
+
+          <h3>Supported services (Functions runtime 4.x)</h3>
+          <p>The table below lists the services you can integrate through bindings and which directions each one supports.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Trigger</th>
+                  <th>Input</th>
+                  <th>Output</th>
+                  <th>Typical use</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Blob Storage</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>React to uploaded files; read/write unstructured blobs.</td>
+                </tr>
+                <tr>
+                  <td>Azure Cosmos DB</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Change-feed processing; low-latency NoSQL reads and writes.</td>
+                </tr>
+                <tr>
+                  <td>Azure Data Explorer</td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Query and ingest high-volume telemetry / analytics data.</td>
+                </tr>
+                <tr>
+                  <td>Azure SQL</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Relational reads/writes; react to row changes.</td>
+                </tr>
+                <tr>
+                  <td>Event Grid</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Reactive, fan-out event routing across Azure services.</td>
+                </tr>
+                <tr>
+                  <td>Event Hubs</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>High-throughput streaming &amp; telemetry ingestion.</td>
+                </tr>
+                <tr>
+                  <td>HTTP &amp; webhooks</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>REST APIs, webhooks, synchronous request/response.</td>
+                </tr>
+                <tr>
+                  <td>IoT Hub</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>&mdash;</td>
+                  <td>&mdash;</td>
+                  <td>Process device-to-cloud telemetry messages.</td>
+                </tr>
+                <tr>
+                  <td>Kafka</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Consume/produce Kafka topics (non-Consumption plans).</td>
+                </tr>
+                <tr>
+                  <td>Model Context Protocol (MCP)</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>&mdash;</td>
+                  <td>&mdash;</td>
+                  <td>Expose functions as tools to AI agents / LLMs.</td>
+                </tr>
+                <tr>
+                  <td>Queue Storage</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Simple, durable work queues and decoupling.</td>
+                </tr>
+                <tr>
+                  <td>Redis</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Cache reads/writes; react to keyspace events.</td>
+                </tr>
+                <tr>
+                  <td>RabbitMQ</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>On-prem / portable messaging (non-Consumption plans).</td>
+                </tr>
+                <tr>
+                  <td>SendGrid</td>
+                  <td>&mdash;</td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Send transactional email.</td>
+                </tr>
+                <tr>
+                  <td>Service Bus</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Enterprise messaging: queues, topics, sessions, ordering.</td>
+                </tr>
+                <tr>
+                  <td>SignalR Service</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Real-time push to web/mobile clients.</td>
+                </tr>
+                <tr>
+                  <td>Table Storage</td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Cheap key/value &amp; semi-structured lookups.</td>
+                </tr>
+                <tr>
+                  <td>Timer</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>&mdash;</td>
+                  <td>&mdash;</td>
+                  <td>Scheduled / cron-style background jobs.</td>
+                </tr>
+                <tr>
+                  <td>Twilio</td>
+                  <td>&mdash;</td>
+                  <td>&mdash;</td>
+                  <td><span class="chip chip-success">&check;</span></td>
+                  <td>Send SMS notifications.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--muted); margin-top: 10px;">
+            Dapr (trigger/input/output) is also supported but only in Kubernetes, Azure IoT Edge, and other
+            self-hosted modes. Mobile Apps and Notification Hubs bindings exist only on the retiring 1.x runtime and
+            are omitted here. Support for runtime 1.x ends September 14, 2026 &mdash; build new apps on 4.x.
+          </p>
+
+          <h3>Why use bindings</h3>
+          <ul>
+            <li><strong>Less glue code.</strong> No hand-written SDK client setup, connection management, or serialization &mdash; data arrives as a function parameter and leaves via the return value.</li>
+            <li><strong>Event-driven scaling.</strong> Triggers integrate with the platform's scale controller, so the runtime scales out instances based on queue depth, event backlog, or request volume.</li>
+            <li><strong>Secure connections.</strong> Binding <em>connections</em> support managed identity, so you avoid storing secrets in code or settings.</li>
+            <li><strong>Consistent across languages.</strong> The same declarative model works in C#, Java, JavaScript/TypeScript, Python, PowerShell, and Go.</li>
+            <li><strong>Cleaner architecture.</strong> Functions stay small and focused; integration concerns move to configuration.</li>
+          </ul>
+
+          <h3>When to use the SDK instead</h3>
+          <ul>
+            <li><strong>Fine-grained control.</strong> Multi-step transactions, custom batching, streaming, or precise retry/back-off logic are easier with a direct SDK client.</li>
+            <li><strong>Unsupported operations.</strong> Complex queries, dynamic targets, or service features the binding doesn't expose call for the SDK.</li>
+            <li><strong>Dynamic configuration.</strong> When the target resource isn't known until runtime, an imperative client is more flexible than a declarative binding.</li>
+            <li><strong>Richer types &amp; pooling.</strong> Some scenarios benefit from SDK-native client objects, connection pooling, or advanced auth flows. Several bindings can also inject SDK types for the best of both worlds.</li>
+          </ul>
+
+          <div class="callout">
+            <strong>Rule of thumb:</strong> reach for a binding first &mdash; it removes boilerplate and wires in
+            scaling and identity for free. Drop to the Azure SDK only when you need control or behavior the binding
+            can't express. You can freely mix both within the same function app.
+          </div>
+        </section>
+
+        <section id="important-files" class="section-card reveal">
+          <h2>Important Files in a Function App</h2>
+          <p>
+            Every Function App has a small set of files that control how the runtime starts, how your functions are
+            discovered, and how settings are loaded. The list below reflects current Azure Functions 4.x guidance.
+          </p>
+
+          <h3>Core files you should always understand</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Required</th>
+                  <th>Why it matters</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>host.json</td>
+                  <td><span class="chip chip-success">Yes</span></td>
+                  <td>Global runtime configuration for the whole app (timeouts, logging, extension behavior, concurrency).</td>
+                  <td>Published to Azure. Applies to all functions in the app.</td>
+                </tr>
+                <tr>
+                  <td>local.settings.json</td>
+                  <td><span class="chip">Local only</span></td>
+                  <td>Stores local app settings, secrets, storage connection, and worker runtime during development.</td>
+                  <td>Do not publish. Keep out of source control.</td>
+                </tr>
+                <tr>
+                  <td>.funcignore</td>
+                  <td><span class="chip">Recommended</span></td>
+                  <td>Excludes local-only files and folders from deployment packages.</td>
+                  <td>Commonly excludes local.settings.json, tests, and editor metadata.</td>
+                </tr>
+                <tr>
+                  <td>.gitignore</td>
+                  <td><span class="chip">Recommended</span></td>
+                  <td>Prevents secrets and local artifacts from being committed.</td>
+                  <td>At minimum, exclude local.settings.json and build outputs.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>host.json: common top-level options (runtime 4.x)</h3>
+          <p>
+            The schema version remains <strong>2.0</strong> for modern runtimes. Most apps start small and add settings
+            only when needed.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Option</th>
+                  <th>Purpose</th>
+                  <th>Typical use</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>version</td>
+                  <td>Declares host schema version.</td>
+                  <td>Use 2.0 for Functions 2.x+ runtimes, including 4.x.</td>
+                </tr>
+                <tr>
+                  <td>functionTimeout</td>
+                  <td>Sets max execution duration for function runs.</td>
+                  <td>Control long-running work and avoid accidental unbounded execution.</td>
+                </tr>
+                <tr>
+                  <td>logging</td>
+                  <td>Configures log levels and Application Insights behavior.</td>
+                  <td>Reduce noise, control telemetry volume, and tune sampling.</td>
+                </tr>
+                <tr>
+                  <td>extensionBundle</td>
+                  <td>Loads compatible binding extensions as a bundle.</td>
+                  <td>Most non-.NET projects use a 4.x bundle range for modern bindings.</td>
+                </tr>
+                <tr>
+                  <td>extensions</td>
+                  <td>Service-specific settings (for example HTTP, Service Bus, queues, Durable).</td>
+                  <td>Tune behavior per binding extension.</td>
+                </tr>
+                <tr>
+                  <td>concurrency</td>
+                  <td>Dynamic concurrency control for supported triggers.</td>
+                  <td>Improve throughput while preventing overloading.</td>
+                </tr>
+                <tr>
+                  <td>healthMonitor</td>
+                  <td>Host health checks and recycle thresholds.</td>
+                  <td>Stability tuning in high-load apps.</td>
+                </tr>
+                <tr>
+                  <td>functions</td>
+                  <td>Optional allowlist of functions to run.</td>
+                  <td>Mostly useful in local testing scenarios.</td>
+                </tr>
+                <tr>
+                  <td>watchDirectories / watchFiles</td>
+                  <td>Monitors shared code/files for local refresh behavior.</td>
+                  <td>Useful when multiple functions share utility code.</td>
+                </tr>
+                <tr>
+                  <td>telemetryMode</td>
+                  <td>Selects telemetry output mode.</td>
+                  <td>OpenTelemetry mode is available (preview).</td>
+                </tr>
+                <tr>
+                  <td>managedDependency</td>
+                  <td>PowerShell dependency automation switch.</td>
+                  <td>Enable managed dependencies for PowerShell apps.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>local.settings.json: why you need it</h3>
+          <ul>
+            <li><strong>Local runtime settings:</strong> set local-only behavior such as the HTTP port in the Host section.</li>
+            <li><strong>App settings for local runs:</strong> Values holds environment variables such as AzureWebJobsStorage and FUNCTIONS_WORKER_RUNTIME.</li>
+            <li><strong>Secret handling:</strong> connection strings and keys should stay local and never be committed.</li>
+            <li><strong>Parity with Azure:</strong> mirror production app settings names locally so code reads the same environment variable keys.</li>
+            <li><strong>Optional encryption:</strong> IsEncrypted supports encrypted local values when needed.</li>
+          </ul>
+          <div class="callout">
+            <strong>Important:</strong> local.settings.json is for local development only. After deployment, configure the
+            same setting names in Function App Application Settings in Azure.
+          </div>
+
+          <h3>Language-specific files that are usually required</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Language</th>
+                  <th>Important files</th>
+                  <th>Why they matter</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>.NET (isolated)</td>
+                  <td>.csproj, Program.cs, host.json, local.settings.json</td>
+                  <td>Project definition and startup bootstrap the worker and register functions.</td>
+                </tr>
+                <tr>
+                  <td>.NET (in-process, legacy)</td>
+                  <td>.csproj, function classes, host.json, local.settings.json</td>
+                  <td>Functions are discovered from attributes; function.json is generated at build output.</td>
+                </tr>
+                <tr>
+                  <td>Java</td>
+                  <td>pom.xml, src/main/java/*.java, host.json, local.settings.json</td>
+                  <td>Maven builds package and generated function metadata for deployment.</td>
+                </tr>
+                <tr>
+                  <td>Node.js (v4 model)</td>
+                  <td>package.json, src/functions/*, host.json, local.settings.json</td>
+                  <td>Functions are registered in code via @azure/functions and loaded through package.json main.</td>
+                </tr>
+                <tr>
+                  <td>TypeScript (v4 model)</td>
+                  <td>package.json, tsconfig.json, src/functions/*, dist/*, host.json, local.settings.json</td>
+                  <td>TypeScript compiles to JavaScript in dist, which the runtime executes.</td>
+                </tr>
+                <tr>
+                  <td>Python (v2 model)</td>
+                  <td>function_app.py, requirements.txt, host.json, local.settings.json</td>
+                  <td>Decorator-based definitions and dependency file drive execution and deployment build.</td>
+                </tr>
+                <tr>
+                  <td>Python (v1 model, legacy)</td>
+                  <td>function folders with __init__.py and function.json, plus host.json</td>
+                  <td>Each function is configured with per-function function.json metadata.</td>
+                </tr>
+                <tr>
+                  <td>PowerShell</td>
+                  <td>run.ps1 and function.json per function, requirements.psd1, profile.ps1, host.json</td>
+                  <td>run.ps1 executes function code; requirements/profile manage modules and startup behavior.</td>
+                </tr>
+                <tr>
+                  <td>Go (preview)</td>
+                  <td>main.go, go.mod, go.sum, host.json, local.settings.json</td>
+                  <td>Code-first registration in main.go; module files control dependencies and build.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>What must exist for the app to run</h3>
+          <ul>
+            <li><strong>Always:</strong> host.json and at least one valid function entry point for the selected language model.</li>
+            <li><strong>Local execution:</strong> local.settings.json with required Values (especially FUNCTIONS_WORKER_RUNTIME and, for most triggers, AzureWebJobsStorage).</li>
+            <li><strong>Binding metadata:</strong> in code-first models (for example Node v4, Python v2, Go), bindings live in code; in legacy models they live in function.json files.</li>
+            <li><strong>Deployability:</strong> include the language build/dependency file (.csproj, pom.xml, package.json, requirements.txt, go.mod, or requirements.psd1) so builds are reproducible.</li>
+          </ul>
+        </section>
+
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="azure-container-apps.html"><small>Previous</small><strong>&larr; Azure Container Apps</strong></a>
+          <a class="next" href="security.html"><small>Next</small><strong>Security &rarr;</strong></a>
+        </nav>
+      </main>
+
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#event-driven">Event-Driven Design</a>
+        <a href="#boundaries">App Boundaries</a>
+        <a href="#durable">Durable Workflows</a>
+        <a href="#durable-under-the-hood">Durable Internals</a>
+        <a href="#integration">Service Integration</a>
+        <a href="#bindings">Triggers &amp; Bindings</a>
+        <a href="#important-files">Important Files</a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>
