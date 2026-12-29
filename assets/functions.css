@@ -1,0 +1,233 @@
+/* Functions-specific tokens and components. The shared site.css comes from the template. */
+:root {
+  --azure-blue: var(--brand);
+  --azure-blue-strong: var(--brand-strong);
+  --azure-blue-soft: var(--brand-soft);
+  --state-success: var(--success);
+  --state-success-soft: var(--success-soft);
+  --state-scale: var(--warning);
+  --state-scale-soft: var(--warning-soft);
+  --state-cold: var(--danger);
+  --state-cold-soft: var(--danger-soft);
+  --lifecycle-bindings: var(--data);
+  --lifecycle-execute: var(--success);
+  --lifecycle-output: var(--neutral);
+  --flex: var(--success);
+  --premium: var(--warning);
+  --appservice: var(--brand);
+  --aca: var(--accent);
+  --bg: var(--surface-0);
+  --surface: var(--surface-1);
+  --surface-alt: var(--surface-2);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+}
+
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+.card h2 { border-left: 4px solid var(--brand); padding-left: 10px; }
+.card p, .card ul, .card li { color: var(--text-secondary); }
+.card ul { margin: 8px 0 0 18px; }
+
+.swatch.s-azure, .swatch.appservice { background: var(--brand); }
+.swatch.s-success, .swatch.flex { background: var(--success); }
+.swatch.s-scale, .swatch.premium { background: var(--warning); }
+.swatch.s-cold { background: var(--danger); }
+.swatch.aca { background: var(--accent); }
+.swatch.consumption { background: var(--neutral); }
+
+.plan-grid {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 10px;
+}
+.plan-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  background: var(--surface-2);
+}
+.plan-box h3 { margin-bottom: 6px; font-size: 1rem; }
+.plan-box ul { margin: 8px 0 0; padding-left: 18px; }
+.plan-box.flex h3 { color: var(--flex); }
+.plan-box.premium h3 { color: var(--premium); }
+.plan-box.appservice h3 { color: var(--appservice); }
+.plan-box.aca h3 { color: var(--aca); }
+
+.chip-cold { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+.chip-scale { background: var(--warning-soft); color: var(--warning); border-color: var(--warning-mid); }
+
+/* Recommendation-matrix badges */
+.b-best { background: #e9f8ec; color: #0b5e17; border-color: #5eba6f; }
+.b-good { background: #fff5e8; color: #8a4b00; border-color: #e0a85f; }
+.b-possible { background: #ebf4ff; color: #004c94; border-color: #6aabed; }
+.b-weak { background: #f1ecf7; color: #59307a; border-color: #a481c2; }
+.b-no { background: #fdecec; color: #9b1c1c; border-color: #df8585; }
+
+
+/* ===================================================================================
+   CONSUMPTION CALCULATOR (browser-only cost estimator)
+   =================================================================================== */
+.calc-pricing-note { font-size: 0.9rem; color: var(--text-secondary); }
+
+.calc {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.calc-field { display: flex; flex-direction: column; gap: 6px; }
+.calc-field label { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
+.calc-field input,
+.calc-field select {
+  width: 100%;
+  padding: 9px 11px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.calc-field input:focus,
+.calc-field select:focus {
+  outline: none;
+  border-color: var(--azure-blue);
+  box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.18);
+}
+.calc-actions { margin-top: 14px; }
+.calc-reset {
+  font: inherit;
+  cursor: pointer;
+  padding: 8px 16px;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.calc-reset:hover { background: var(--surface-2); border-color: var(--azure-blue); }
+
+.calc-results { margin-top: 16px; }
+.calc-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--flex);
+  border-radius: var(--radius-md);
+  background: var(--state-success-soft);
+}
+.calc-total-label { font-size: 0.92rem; color: var(--text-secondary); }
+.calc-total-value { font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 700; color: var(--flex); }
+.calc-plan-name {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+.calc-row-total td { font-weight: 700; border-top: 2px solid var(--border); }
+.calc-formula {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.calc-result-note { margin-top: 10px; font-size: 0.86rem; color: var(--text-secondary); }
+
+.req-dot { fill: var(--azure-blue); opacity: 0; animation: dotPulse 2.2s infinite ease-in-out; }
+.req-dot:nth-child(3n) { animation-delay: 0.2s; }
+.req-dot:nth-child(4n) { animation-delay: 0.5s; }
+.req-dot:nth-child(5n) { animation-delay: 0.9s; }
+.flow-arrow { stroke: var(--azure-blue); stroke-width: 2; fill: none; stroke-dasharray: 8 8; animation: dashMove 1.4s linear infinite; opacity: 0.8; }
+.scale-wave { fill: none; stroke: var(--state-scale); stroke-width: 3; stroke-dasharray: 6 6; animation: dashMove 1.2s linear infinite; }
+@keyframes dotPulse { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.95; } }
+@keyframes dashMove { to { stroke-dashoffset: -28; } }
+
+/* Language swim lanes */
+.lang-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+.lang-card {
+  display: flex; align-items: center; gap: 13px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  box-shadow: var(--shadow);
+  color: inherit;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.lang-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); text-decoration: none; border-color: color-mix(in oklab, var(--lang, var(--azure-blue)) 45%, var(--border)); }
+.lang-badge {
+  width: 46px; height: 46px; flex: 0 0 auto;
+  border-radius: 13px; display: grid; place-items: center;
+  font-weight: 800; font-size: 0.95rem; color: #fff;
+  background: linear-gradient(135deg, var(--lang, var(--azure-blue)), color-mix(in srgb, var(--lang, var(--azure-blue)) 60%, #ffffff));
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--lang, var(--azure-blue)) 40%, transparent);
+}
+.lang-card .lang-meta strong { display: block; color: var(--text-primary); font-size: 1rem; }
+.lang-card .lang-meta span { font-size: 0.82rem; color: var(--text-secondary); }
+
+/* Workshop "agenda" / steps */
+.steps { display: grid; gap: 12px; counter-reset: step; }
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  box-shadow: var(--shadow);
+}
+.step::before {
+  counter-increment: step;
+  content: counter(step);
+  display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 11px;
+  font-family: var(--font-heading); font-weight: 800; font-size: 1.1rem;
+  color: #fff; background: linear-gradient(135deg, var(--azure-blue), #2a9df4);
+}
+.step h3 { margin: 0 0 2px; font-size: 1rem; color: var(--text-primary); }
+.step p { margin: 0; font-size: 0.88rem; color: var(--text-secondary); }
+.step a { font-weight: 600; }
+
+
+html[data-theme="dark"] .svg-diagram [fill="#fff3e3"], html[data-theme="dark"] .svg-diagram [fill="#FFF4E8"] { fill: #3a2a1b; }
+html[data-theme="dark"] .svg-diagram [fill="#005a9e"], html[data-theme="dark"] .svg-diagram [fill="#0078d4"], html[data-theme="dark"] .svg-diagram [fill="#005A9E"], html[data-theme="dark"] .svg-diagram [fill="#0078D4"] { fill: #8eceff; }
+html[data-theme="dark"] .svg-diagram [fill="#a94f00"], html[data-theme="dark"] .svg-diagram [fill="#A55300"] { fill: #ffc37a; }
+html[data-theme="dark"] .svg-diagram [fill="#4b5563"], html[data-theme="dark"] .svg-diagram [fill="#605E5C"] { fill: #c4d3e4; }
+
+html[data-theme="dark"] .chip { font-weight: 700; }
+html[data-theme="dark"] .chip-cold { background: #402025; color: #ffb7be; border-color: #b65d68; }
+html[data-theme="dark"] .chip-success { background: #163724; color: #97ecb0; border-color: #3f8d5c; }
+html[data-theme="dark"] .chip-scale { background: #3a2918; color: #ffd39d; border-color: #b37a34; }
+
+html[data-theme="dark"] .b-best { background: #173c20; color: #9be7b0; border-color: #4f8f60; }
+html[data-theme="dark"] .b-good { background: #3e2d1c; color: #ffd3a1; border-color: #b78043; }
+html[data-theme="dark"] .b-possible { background: #163149; color: #9dd1ff; border-color: #4f87c2; }
+html[data-theme="dark"] .b-weak { background: #2f2440; color: #d2b6ed; border-color: #8864a8; }
+html[data-theme="dark"] .b-no { background: #462225; color: #ffb4bc; border-color: #b5646d; }

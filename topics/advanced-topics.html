@@ -7,13 +7,21 @@
   <meta name="description" content="Advanced Azure Functions architecture and operations topics: APIM, Logic Apps, load testing, HADR, scalability, version management, remote debugging, and custom containers." />
   <script>
     (function () {
-      var t = localStorage.getItem("af-runtime-theme");
+      var t = localStorage.getItem("workshop-theme");
+      if (!t) {
+        var previousTheme = localStorage.getItem("af-runtime-theme");
+        if (previousTheme === "light" || previousTheme === "dark") {
+          t = previousTheme;
+          localStorage.setItem("workshop-theme", t);
+        }
+      }
       document.documentElement.setAttribute("data-theme",
         (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
+  <link rel="stylesheet" href="../assets/functions.css" />
 </head>
 <body data-root=".." data-active="advanced-topics">
   <div class="page">
@@ -48,10 +56,10 @@
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart LR
-  C[Client Apps] --> APIM["<img src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
-  APIM --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Functions"]
-  LT["<img src='../images/azure/02944-icon-service-Azure-Load-Testing.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Load Testing"] --> APIM
-  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+  C[Client Apps] --> APIM["<img alt="" src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
+  APIM --> FN["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Functions"]
+  LT["<img alt="" src='../images/azure/02944-icon-service-Azure-Load-Testing.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Load Testing"] --> APIM
+  FN --> AI["<img alt="" src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
   APIM --> AI
 
   classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
@@ -516,12 +524,12 @@ flowchart LR
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart LR
-  U[Client Apps] --> APIM["<img src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
-  APIM --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
-  FN --> AOAI["<img src='../images/azure/03438-icon-service-Azure-OpenAI.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure OpenAI"]
+  U[Client Apps] --> APIM["<img alt="" src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
+  APIM --> FN["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  FN --> AOAI["<img alt="" src='../images/azure/03438-icon-service-Azure-OpenAI.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure OpenAI"]
   FN --> VDB[(Vector Database)]
   AOAI --> FN
-  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+  FN --> AI["<img alt="" src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
 
   classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
   classDef data fill:#f5f7fb,stroke:#6b7280,stroke-width:2,color:#1f2937;
@@ -560,13 +568,13 @@ flowchart LR
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart LR
-  U[Client Apps] --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
-  FN --> V1["<img src='../images/azure/10044-icon-service-Cognitive-Search.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure AI Search Vector Index"]
-  FN --> V2["<img src='../images/azure/10121-icon-service-Azure-Cosmos-DB.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Cosmos DB Vector Store"]
+  U[Client Apps] --> FN["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  FN --> V1["<img alt="" src='../images/azure/10044-icon-service-Cognitive-Search.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure AI Search Vector Index"]
+  FN --> V2["<img alt="" src='../images/azure/10121-icon-service-Azure-Cosmos-DB.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Cosmos DB Vector Store"]
   FN --> V3[(DocumentDB Mongo Vector Store)]
-  FN --> AOAI["<img src='../images/azure/03438-icon-service-Azure-OpenAI.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure OpenAI"]
+  FN --> AOAI["<img alt="" src='../images/azure/03438-icon-service-Azure-OpenAI.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure OpenAI"]
   AOAI --> FN
-  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+  FN --> AI["<img alt="" src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
 
   classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
   classDef data fill:#f5f7fb,stroke:#6b7280,stroke-width:2,color:#1f2937;
@@ -606,10 +614,10 @@ flowchart LR
             <pre class="mermaid">
 flowchart LR
   OPS[Platform Ops] --> FB[Function App Backups]
-  FB --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
-  FB --> STG["<img src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Backup Storage"]
+  FB --> FN["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  FB --> STG["<img alt="" src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Backup Storage"]
   FB --> R[Restore Point History]
-  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+  FN --> AI["<img alt="" src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
 
   classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
   classDef data fill:#f5f7fb,stroke:#6b7280,stroke-width:2,color:#1f2937;
@@ -648,11 +656,11 @@ flowchart LR
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart LR
-  FE[Web Frontend on custom domain] --> APIM["<img src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
-  APIM --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  FE[Web Frontend on custom domain] --> APIM["<img alt="" src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
+  APIM --> FN["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
   DNS[DNS Zone + Custom Domain] --> FE
   TLS[Managed Certificate] --> FE
-  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+  FN --> AI["<img alt="" src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
 
   classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
   classDef policy fill:#fff3e3,stroke:#ff8c00,stroke-width:2,color:#4a2a0a;
@@ -691,10 +699,10 @@ flowchart LR
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart LR
-  FE[Browser Client] --> APIM["<img src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
-  APIM --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  FE[Browser Client] --> APIM["<img alt="" src='../images/azure/10042-icon-service-API-Management-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> API Management"]
+  APIM --> FN["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
   CORS[CORS Allowed Origins Policy] --> FN
-  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+  FN --> AI["<img alt="" src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
 
   classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
   classDef policy fill:#fff3e3,stroke:#ff8c00,stroke-width:2,color:#4a2a0a;
@@ -733,11 +741,11 @@ flowchart LR
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart LR
-  SRC[Event Sources] --> EG["<img src='../images/azure/10215-icon-service-Event-Grid-Domains.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Event Grid"]
-  EG --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App Handler"]
-  EG --> SB["<img src='../images/azure/10836-icon-service-Azure-Service-Bus.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Service Bus Queue"]
-  EG --> EH["<img src='../images/azure/00039-icon-service-Event-Hubs.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Event Hub"]
-  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+  SRC[Event Sources] --> EG["<img alt="" src='../images/azure/10215-icon-service-Event-Grid-Domains.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Event Grid"]
+  EG --> FN["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App Handler"]
+  EG --> SB["<img alt="" src='../images/azure/10836-icon-service-Azure-Service-Bus.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Service Bus Queue"]
+  EG --> EH["<img alt="" src='../images/azure/00039-icon-service-Event-Hubs.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Event Hub"]
+  FN --> AI["<img alt="" src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
 
   classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
   classDef data fill:#f5f7fb,stroke:#6b7280,stroke-width:2,color:#1f2937;
@@ -776,10 +784,10 @@ flowchart LR
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart LR
-  STUDIO["<img src='../images/azure/03513-icon-service-AI-Studio.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> AI Studio / Agent Client"] --> MCP["<img src='../images/azure/mcp.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> MCP Server"]
-  MCP --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
+  STUDIO["<img alt="" src='../images/azure/03513-icon-service-AI-Studio.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> AI Studio / Agent Client"] --> MCP["<img alt="" src='../images/azure/mcp.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> MCP Server"]
+  MCP --> FN["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"]
   FN --> EXT[External Systems and APIs]
-  FN --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+  FN --> AI["<img alt="" src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
 
   classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
   classDef data fill:#f5f7fb,stroke:#6b7280,stroke-width:2,color:#1f2937;

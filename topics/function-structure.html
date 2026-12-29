@@ -7,13 +7,21 @@
   <meta name="description" content="How Azure Functions are organized for deployment: functions inside a function app, the hosting plan boundary, the required storage account, and multi-app deployment models on App Service and Elastic Premium plans." />
   <script>
     (function () {
-      var t = localStorage.getItem("af-runtime-theme");
+      var t = localStorage.getItem("workshop-theme");
+      if (!t) {
+        var previousTheme = localStorage.getItem("af-runtime-theme");
+        if (previousTheme === "light" || previousTheme === "dark") {
+          t = previousTheme;
+          localStorage.setItem("workshop-theme", t);
+        }
+      }
       document.documentElement.setAttribute("data-theme",
         (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
+  <link rel="stylesheet" href="../assets/functions.css" />
   <style>
     /* ---- Function App Structure: theme-aware diagram palette ----
        Saturated Azure-blue / cyan / indigo nodes (white labels, constant across
@@ -83,10 +91,10 @@
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart LR
-  STG["<img src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Storage"]:::storage
+  STG["<img alt="" src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Storage"]:::storage
     subgraph HOST["Hosting"]
       direction TB
-      subgraph APP["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Function App"]
+      subgraph APP["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Function App"]
         direction LR
         F1["Function 1"]:::fn
         F2["Function 2"]:::fn
@@ -137,10 +145,10 @@ flowchart LR
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart TB
-    subgraph PLAN["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service Plan / Elastic Premium"]
+    subgraph PLAN["<img alt="" src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service Plan / Elastic Premium"]
       direction TB
-      subgraph AS1["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service 1"]
-        subgraph APP1["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Function App 1"]
+      subgraph AS1["<img alt="" src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service 1"]
+        subgraph APP1["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Function App 1"]
           direction LR
           A1["Function 1"]:::fn
           A2["Function 2"]:::fn
@@ -150,8 +158,8 @@ flowchart TB
           AN["Function ..n"]:::fn
         end
       end
-      subgraph AS2["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service n"]
-        subgraph APP2["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Function App n"]
+      subgraph AS2["<img alt="" src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service n"]
+        subgraph APP2["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Function App n"]
           direction LR
           B1["Function 1"]:::fn
           B2["Function 2"]:::fn
@@ -188,15 +196,15 @@ flowchart TB
 flowchart TB
     subgraph SVRLESS["Serverless (Flex / Consumption)"]
       direction LR
-      SA["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App A"]:::fapp
-      SB["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App B"]:::fapp
+      SA["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App A"]:::fapp
+      SB["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App B"]:::fapp
       SA -.per-app scale.-> IA["Dynamic Instances"]:::dyn
       SB -.per-app scale.-> IB["Dynamic Instances"]:::dyn
     end
-    subgraph DEDI["Dedicated (<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin:0 4px;'/> App Service / Premium)"]
+    subgraph DEDI["Dedicated (<img alt="" src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin:0 4px;'/> App Service / Premium)"]
       direction LR
-      DA["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App A"]:::fapp
-      DB["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App B"]:::fapp
+      DA["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App A"]:::fapp
+      DB["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Function App B"]:::fapp
       DA --> POOL["Shared Instance Pool"]:::pool
       DB --> POOL
     end

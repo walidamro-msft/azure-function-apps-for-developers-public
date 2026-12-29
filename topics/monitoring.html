@@ -7,13 +7,21 @@
   <meta name="description" content="Observe Azure Functions with Application Insights: telemetry, distributed tracing, metrics, alerts, and diagnostics." />
   <script>
     (function () {
-      var t = localStorage.getItem("af-runtime-theme");
+      var t = localStorage.getItem("workshop-theme");
+      if (!t) {
+        var previousTheme = localStorage.getItem("af-runtime-theme");
+        if (previousTheme === "light" || previousTheme === "dark") {
+          t = previousTheme;
+          localStorage.setItem("workshop-theme", t);
+        }
+      }
       document.documentElement.setAttribute("data-theme",
         (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
+  <link rel="stylesheet" href="../assets/functions.css" />
 </head>
 <body data-root=".." data-active="monitoring">
   <div class="page">
@@ -35,8 +43,8 @@
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart LR
-    FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"] --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
-    AI --> LA["<img src='../images/azure/00009-icon-service-Log-Analytics-Workspaces.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Log Analytics"]
+    FN["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"] --> AI["<img alt="" src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+    AI --> LA["<img alt="" src='../images/azure/00009-icon-service-Log-Analytics-Workspaces.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Log Analytics"]
     LA --> KQL[KQL Queries]
     LA --> AL[Alerts]
     LA --> WB[Workbooks / Dashboards]

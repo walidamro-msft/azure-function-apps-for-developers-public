@@ -9,7 +9,14 @@
   <!-- Apply saved theme before first paint to avoid a flash. -->
   <script>
     (function () {
-      var t = localStorage.getItem("af-runtime-theme");
+      var t = localStorage.getItem("workshop-theme");
+      if (!t) {
+        var previousTheme = localStorage.getItem("af-runtime-theme");
+        if (previousTheme === "light" || previousTheme === "dark") {
+          t = previousTheme;
+          localStorage.setItem("workshop-theme", t);
+        }
+      }
       if (t === "light" || t === "dark") {
         document.documentElement.setAttribute("data-theme", t);
       } else {
@@ -28,6 +35,7 @@
   -->
   <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
+  <link rel="stylesheet" href="../assets/functions.css" />
 </head>
 <body data-root=".." data-active="hosting-plans">
   <div class="page">
@@ -77,7 +85,7 @@ flowchart TD
     ART -->|Yes| COS{Windows container?}
     COS -->|Yes| PVA
     COS -->|No - Linux| SZC{Need scale to zero?}
-    SZC -->|Yes| ACA["<img src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Container Apps"]
+    SZC -->|Yes| ACA["<img alt="" src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Container Apps"]
     SZC -->|No| PVA
 
     %% --- Code package path ---
@@ -97,8 +105,8 @@ flowchart TD
     PVA{Already standardized on an App Service plan, or need to co-host with existing web apps / use App Service networking and slots?}
     PVA -->|No| PREM[Premium]
     PVA -->|Yes| ISO{Need single-tenant isolation, a regulatory boundary, or scale up to 100 instances?}
-    ISO -->|No| APP["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> App Service - shared/multi-tenant"]
-    ISO -->|Yes| ASE["<img src='../images/azure/10047-icon-service-App-Service-Environments.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> App Service Environment - Isolated v2"]
+    ISO -->|No| APP["<img alt="" src='../images/azure/10035-icon-service-App-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> App Service - shared/multi-tenant"]
+    ISO -->|Yes| ASE["<img alt="" src='../images/azure/10047-icon-service-App-Service-Environments.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> App Service Environment - Isolated v2"]
 
     classDef decision fill:#f3f7fd,stroke:#0078d4,stroke-width:2,color:#0f1722;
     classDef flex fill:#e7f6e9,stroke:#107c10,stroke-width:2,color:#0f2a15;
@@ -203,9 +211,9 @@ flowchart TD
             <pre class="mermaid">
 flowchart TD
     Q{CPU Intensive Workload?}
-    Q -->|Yes| Y1["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> App Service"]
+    Q -->|Yes| Y1["<img alt="" src='../images/azure/10035-icon-service-App-Services.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> App Service"]
     Q -->|Yes| Y2[Premium]
-    Q -->|Yes| Y3["<img src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Container Apps"]
+    Q -->|Yes| Y3["<img alt="" src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Azure Container Apps"]
     Q -->|No| N1[Flex Consumption]
 
     classDef decision fill:#f3f7fd,stroke:#0078d4,stroke-width:2,color:#0f1722;
@@ -241,7 +249,7 @@ flowchart TD
 
     D --&gt;|10 to 60 min| MED[Flex Consumption or Premium]
 
-    D --&gt;|Over 60 min / Unbounded| LONG["Premium, <img src='../images/azure/10035-icon-service-App-Services.svg' width='16' height='16' style='vertical-align:middle;margin:0 4px;'/> App Service, or <img src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' height='16' style='vertical-align:middle;margin:0 4px;'/> Azure Container Apps"]
+    D --&gt;|Over 60 min / Unbounded| LONG["Premium, <img alt="" src='../images/azure/10035-icon-service-App-Services.svg' width='16' height='16' style='vertical-align:middle;margin:0 4px;'/> App Service, or <img alt="" src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' height='16' style='vertical-align:middle;margin:0 4px;'/> Azure Container Apps"]
 
     classDef decision fill:#f3f7fd,stroke:#0078d4,stroke-width:2,color:#0f1722;
     classDef flex fill:#e7f6e9,stroke:#107c10,stroke-width:2,color:#0f2a15;
@@ -1080,8 +1088,8 @@ flowchart TD
 flowchart LR
     R[Workload Requirements] --> F[Flex Consumption]
     R --> P[Premium]
-    R --> A["<img src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service"]
-    R --> C["<img src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Container Apps"]
+    R --> A["<img alt="" src='../images/azure/10035-icon-service-App-Services.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> App Service"]
+    R --> C["<img alt="" src='../images/azure/02884-icon-service-Worker-Container-App.svg' width='16' style='vertical-align:middle;margin-right:4px;'/> Azure Container Apps"]
 
     F --> F1[Scale to Zero]
     F --> F2[1000 Instances]

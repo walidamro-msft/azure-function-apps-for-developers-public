@@ -7,15 +7,23 @@
   <meta name="description" content="Step-by-step VS Code lab for JavaScript Azure Functions: Durable Order Fulfillment." />
   <script>
     (function () {
-      var t = localStorage.getItem("af-runtime-theme");
+      var t = localStorage.getItem("workshop-theme");
+      if (!t) {
+        var previousTheme = localStorage.getItem("af-runtime-theme");
+        if (previousTheme === "light" || previousTheme === "dark") {
+          t = previousTheme;
+          localStorage.setItem("workshop-theme", t);
+        }
+      }
       document.documentElement.setAttribute("data-theme",
         (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="../../images/azure/10029-icon-service-Function-Apps.svg" />
   <link rel="stylesheet" href="../../assets/site.css" />
+  <link rel="stylesheet" href="../../assets/functions.css" />
 </head>
-<body data-root="../.." data-active="javascript">
+<body data-root="../.." data-active="javascript-lab03-durable-order-fulfillment-vscode">
   <div class="page">
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../languages/javascript.html">Languages</a><span class="sep">/</span><a href="index.html">JavaScript Demo Labs</a><span class="sep">/</span><span>Lab 03</span>

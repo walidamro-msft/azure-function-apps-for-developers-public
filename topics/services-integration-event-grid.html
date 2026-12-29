@@ -7,13 +7,21 @@
   <meta name="description" content="Detailed Azure Event Grid integration guidance for Azure Functions, including reliability, trigger choices, and pricing samples." />
   <script>
     (function () {
-      var t = localStorage.getItem("af-runtime-theme");
+      var t = localStorage.getItem("workshop-theme");
+      if (!t) {
+        var previousTheme = localStorage.getItem("af-runtime-theme");
+        if (previousTheme === "light" || previousTheme === "dark") {
+          t = previousTheme;
+          localStorage.setItem("workshop-theme", t);
+        }
+      }
       document.documentElement.setAttribute("data-theme",
         (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
+  <link rel="stylesheet" href="../assets/functions.css" />
 </head>
 <body data-root=".." data-active="event-grid-integration">
   <div class="page">
@@ -49,12 +57,12 @@
           <div class="diagram-wrap">
             <pre class="mermaid">
 flowchart LR
-  SRC["<img src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Event Source"] --> TOPIC
+  SRC["<img alt="" src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Event Source"] --> TOPIC
   PUB[Custom Publisher] --> TOPIC
-  TOPIC["<img src='../images/azure/10215-icon-service-Event-Grid-Domains.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Event Grid Topic"] --> SUB[Subscription + Filters]
-  SUB --> FN["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Azure Function\n(EventGridTrigger)"]
-  SUB --> SB["<img src='../images/azure/10836-icon-service-Azure-Service-Bus.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Service Bus"]
-  SUB --> EH["<img src='../images/azure/00039-icon-service-Event-Hubs.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Event Hubs"]
+  TOPIC["<img alt="" src='../images/azure/10215-icon-service-Event-Grid-Domains.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Event Grid Topic"] --> SUB[Subscription + Filters]
+  SUB --> FN["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Azure Function\n(EventGridTrigger)"]
+  SUB --> SB["<img alt="" src='../images/azure/10836-icon-service-Azure-Service-Bus.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Service Bus"]
+  SUB --> EH["<img alt="" src='../images/azure/00039-icon-service-Event-Hubs.svg' width='12' height='12' style='vertical-align:middle;margin-right:4px;'/> Event Hubs"]
   SUB --> DLQ[(Dead-letter Storage)]
 
   classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;

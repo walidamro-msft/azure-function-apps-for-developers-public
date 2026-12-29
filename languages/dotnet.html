@@ -7,13 +7,21 @@
   <meta name="description" content="Azure Functions with .NET and C# using the isolated worker model: getting started, HTTP and timer triggers, bindings, durable functions, and deployment." />
   <script>
     (function () {
-      var t = localStorage.getItem("af-runtime-theme");
+      var t = localStorage.getItem("workshop-theme");
+      if (!t) {
+        var previousTheme = localStorage.getItem("af-runtime-theme");
+        if (previousTheme === "light" || previousTheme === "dark") {
+          t = previousTheme;
+          localStorage.setItem("workshop-theme", t);
+        }
+      }
       document.documentElement.setAttribute("data-theme",
         (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
+  <link rel="stylesheet" href="../assets/functions.css" />
 </head>
 <body data-root=".." data-active="dotnet">
   <div class="page">
@@ -51,7 +59,7 @@ func new <span class="k">--name</span> HttpHello <span class="k">--template</spa
             <li><a href="../demos/dotnet/dotnet-lab02-timer-daily-report-vscode.html">Lab 02 (VS Code): Timer Daily Report</a></li>
             <li><a href="../demos/dotnet/dotnet-lab03-durable-order-fulfillment-vs2026.html">Lab 03 (VS 2026): Durable Order Fulfillment</a></li>
             <li><a href="../demos/dotnet/dotnet-lab04-eventgrid-blob-processor-vs2026.html">Lab 04 (VS 2026): Event Grid Blob Processor</a></li>
-            <li><a href="../demos/dotnet/dotnet-lab05-remote-debugging-vs2026.html">Lab 05 (VS 2026): Remote Debugging</a></li>
+            <li><a href="../demos/dotnet/dotnet-lab06-remote-debugging-vs2026.html">Lab 06 (VS 2026): Remote Debugging</a></li>
           </ul>
           <p><strong>IDE split:</strong> Labs 01-02 use Visual Studio Code, Labs 03-05 use Visual Studio 2026.</p>
         </section>

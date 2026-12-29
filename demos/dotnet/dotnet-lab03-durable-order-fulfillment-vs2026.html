@@ -7,16 +7,24 @@
   <meta name="description" content="Step-by-step lab: create and deploy a .NET 10 isolated Durable Functions app entirely from Visual Studio 2026." />
   <script>
     (function () {
-      var t = localStorage.getItem("af-runtime-theme");
+      var t = localStorage.getItem("workshop-theme");
+      if (!t) {
+        var previousTheme = localStorage.getItem("af-runtime-theme");
+        if (previousTheme === "light" || previousTheme === "dark") {
+          t = previousTheme;
+          localStorage.setItem("workshop-theme", t);
+        }
+      }
       document.documentElement.setAttribute("data-theme",
         (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="../../images/azure/10029-icon-service-Function-Apps.svg" />
   <link rel="stylesheet" href="../../assets/site.css" />
+  <link rel="stylesheet" href="../../assets/functions.css" />
   <link rel="stylesheet" href="../../assets/code-dotnet.css" />
 </head>
-<body data-root="../.." data-active="dotnet">
+<body data-root="../.." data-active="dotnet-lab03-durable-order-fulfillment-vs2026">
   <div class="page">
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../languages/dotnet.html">Languages</a><span class="sep">/</span><a href="index.html">.NET Demo Labs</a><span class="sep">/</span><span>Lab 03</span>
@@ -86,7 +94,7 @@
         <section id="step3" class="section-card reveal">
           <h2>Step 3: Add Order Fulfillment Orchestrator and Activities</h2>
           
-          <h3>Solution Structure</h3>
+          <h3 id="solution-structure">Solution Structure</h3>
           <p>Organize your project with the following file structure. Each file has a specific purpose in the durable workflow:</p>
           <pre class="code" data-lang="text">DurableOrderLab/
 │
@@ -592,7 +600,7 @@ public static class OrderFulfillmentOrchestrator
 }
 </pre>
 
-          <h3>4a. HTTP Starter Function</h3>
+          <h3 id="http-starter">4a. HTTP Starter Function</h3>
           <p><strong>What:</strong> The HTTP-triggered function that starts the orchestrator workflow. It receives an order via HTTP POST, initiates the orchestrator, and returns status URLs for monitoring.</p>
           <p><strong>Why:</strong> Activities cannot be called directly from HTTP triggers (orchestrators must call them). This starter bridges the HTTP world to the durable workflow.</p>
           <p><strong>Where to paste:</strong> The template already created <strong>Function1.cs</strong>. Rename it to <strong>OrderHttpStarter.cs</strong> and replace its content with this code.</p>
@@ -916,8 +924,8 @@ Content-Type: application/json
         <a href="#step1">Step 1: Create Project</a>
         <a href="#step2">Step 2: Verify Durable Package</a>
         <a href="#step3">Step 3: Add Orchestrator Code</a>
-        <a href="#step3b">Step 3b: HTTP Starter</a>
-        <a href="#step3c">Step 3c: Code Architecture</a>
+        <a href="#solution-structure">Solution Structure</a>
+        <a href="#http-starter">HTTP Starter Function</a>
         <a href="#step4">Step 4: Run and Test Locally</a>
         <a href="#step5">Step 5: Deploy to Azure</a>
         <a href="#step6">Step 6: Test in Azure</a>

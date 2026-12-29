@@ -7,13 +7,21 @@
   <meta name="description" content="Event-driven system design with Azure Functions: function app boundaries, durable workflows, and service integration patterns." />
   <script>
     (function () {
-      var t = localStorage.getItem("af-runtime-theme");
+      var t = localStorage.getItem("workshop-theme");
+      if (!t) {
+        var previousTheme = localStorage.getItem("af-runtime-theme");
+        if (previousTheme === "light" || previousTheme === "dark") {
+          t = previousTheme;
+          localStorage.setItem("workshop-theme", t);
+        }
+      }
       document.documentElement.setAttribute("data-theme",
         (t === "light" || t === "dark") ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10029-icon-service-Function-Apps.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
+  <link rel="stylesheet" href="../assets/functions.css" />
 </head>
 <body data-root=".." data-active="architecture">
   <div class="page">
@@ -36,12 +44,12 @@
             <pre class="mermaid">
 flowchart LR
     HTTP[HTTP / API] --> APP
-  SB["<img src='../images/azure/10836-icon-service-Azure-Service-Bus.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Service Bus"] --> APP
-  EG["<img src='../images/azure/10215-icon-service-Event-Grid-Domains.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Event Grid"] --> APP
-  BLOB["<img src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Blob Storage"] --> APP
-  APP["<img src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"] --> DB[(Database)]
+  SB["<img alt="" src='../images/azure/10836-icon-service-Azure-Service-Bus.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Service Bus"] --> APP
+  EG["<img alt="" src='../images/azure/10215-icon-service-Event-Grid-Domains.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Event Grid"] --> APP
+  BLOB["<img alt="" src='../images/azure/10086-icon-service-Storage-Accounts.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Blob Storage"] --> APP
+  APP["<img alt="" src='../images/azure/10029-icon-service-Function-Apps.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Function App"] --> DB[(Database)]
     APP --> Q[Queue / Topic]
-    APP --> AI["<img src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
+    APP --> AI["<img alt="" src='../images/azure/00012-icon-service-Application-Insights.svg' width='16' height='16' style='vertical-align:middle;margin-right:4px;'/> Application Insights"]
 
     classDef azure fill:#e6f2fb,stroke:#0078d4,stroke-width:2,color:#0f1722;
     classDef success fill:#e7f5e7,stroke:#107c10,stroke-width:2,color:#103010;
